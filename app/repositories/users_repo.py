@@ -16,6 +16,11 @@ class UsersRepository:
         stmt = select(UserModel).where(UserModel.telegram_id == telegram_id)
         return await session.scalar(stmt)
 
+    async def get_by_id(
+        self, session: AsyncSession, user_id: int
+    ) -> UserModel | None:
+        return await session.get(UserModel, user_id)
+
     async def get_or_create(
         self,
         session: AsyncSession,
