@@ -6,6 +6,7 @@ Usage:
 """
 from __future__ import annotations
 
+import html
 import logging
 
 from aiogram import Router
@@ -20,27 +21,33 @@ from app.services import RoutesService
 logger = logging.getLogger(__name__)
 router = Router(name="search")
 
+#: Usage hint. No raw angle brackets: the bot sends HTML-formatted messages,
+#: and a stray «<город>» is rejected by Telegram as an unknown tag.
+SEARCH_USAGE_TEXT = (
+    "Использование: /search город_вылета [город_прибытия]\n"
+    "Например: /search Калининград или /search KGD Москва"
+)
+
 
 @router.message(Command("search"))
 async def cmd_search(message: Message, command: CommandObject) -> None:
     args = (command.args or "").split()
     if not args:
-        await message.answer(
-            "Использование: /search <город вылета> [город прибытия]\n"
-            "Например: /search Калининград или /search KGD Москва"
-        )
+        await message.answer(SEARCH_USAGE_TEXT)
         return
 
     origin = normalize_city_input(args[0])
     if origin is None:
         await message.answer(
-            f"Не знаю город «{args[0]}». Отправьте название города или IATA-код."
+            f"Не знаю город «{html.escape(args[0])}». "
+            "Отправьте название города или IATA-код."
         )
         return
     destination = normalize_city_input(args[1]) if len(args) > 1 else None
     if len(args) > 1 and destination is None:
         await message.answer(
-            f"Не знаю город прибытия «{args[1]}». Отправьте название или IATA-код."
+            f"Не знаю город прибытия «{html.escape(args[1])}». "
+            "Отправьте название или IATA-код."
         )
         return
 

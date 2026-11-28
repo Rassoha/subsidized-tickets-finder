@@ -152,3 +152,28 @@ class TestDispatcher:
         dispatcher = build_dispatcher()
         # aiogram stores sub-routers; there must be 5 command routers.
         assert len(dispatcher.sub_routers) == 5
+
+
+class TestHtmlSafety:
+    """The bot sends HTML-formatted messages: any raw «<word>» in a static
+    text would be rejected by Telegram as an unknown tag (regression:
+    «/search <город>» broke the /start reply)."""
+
+    def test_welcome_text_has_no_raw_angle_tags(self) -> None:
+        from app.bot.handlers.start import WELCOME_TEXT
+
+        assert "<город" not in WELCOME_TEXT
+        # The only allowed tags are <b>…</b> used deliberately.
+        import re
+
+        stray = [
+            m
+            for m in re.findall(r"<[^>]+>", WELCOME_TEXT)
+            if not m.startswith(("<b>", "</b>"))
+        ]
+        assert stray == []
+
+    def test_search_usage_text_has_no_raw_angle_tags(self) -> None:
+        from app.bot.handlers.search import SEARCH_USAGE_TEXT
+
+        assert "<" not in SEARCH_USAGE_TEXT
