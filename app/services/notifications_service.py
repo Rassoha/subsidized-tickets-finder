@@ -19,7 +19,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -143,7 +143,7 @@ class NotificationsService:
             program_code=route.program.value,
         )
         pending: list[PendingNotification] = []
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         for sub in matches:
             if not self._price_matches(sub, route) and kind == "new":
                 continue
@@ -181,12 +181,15 @@ class NotificationsService:
             program_code=change.route.program.value,
         )
         pending: list[PendingNotification] = []
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         for sub in matches:
             # Only subscribers whose threshold still admits the new price.
-            if change.new_price_rub is not None and sub.max_price_rub is not None:
-                if change.new_price_rub > sub.max_price_rub:
-                    continue
+            if (
+                change.new_price_rub is not None
+                and sub.max_price_rub is not None
+                and change.new_price_rub > sub.max_price_rub
+            ):
+                continue
             user = await self._users.get_by_id(session, sub.user_id)
             if user is None or user.is_blocked:
                 continue
@@ -238,7 +241,7 @@ class NotificationsService:
                 continue
             try:
                 delivered = await sender(item.telegram_id, item.text)
-            except Exception as exc:  # noqa: BLE001 — sender errors never abort the batch
+            except Exception as exc:
                 logger.warning(
                     "Sender raised for telegram_id=%s: %s", item.telegram_id, exc
                 )

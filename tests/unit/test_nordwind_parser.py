@@ -165,7 +165,7 @@ class TestExtractRoutes:
 
 class TestErrorHandling:
     def test_raises_on_empty_html(self, parser: NordwindParser) -> None:
-        with pytest.raises(ParserError, match="0 routes|No <table>"):
+        with pytest.raises(ParserError, match=r"0 routes|No <table>"):
             parser._extract_routes("<html><body></body></html>", year=2026)
 
     def test_raises_on_page_without_tables(self, parser: NordwindParser) -> None:

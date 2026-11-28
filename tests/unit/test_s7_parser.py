@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.models.domain import EligibilityCategory, Program, SubsidizedRoute
+from app.models.domain import EligibilityCategory, Program
 from app.parsers.base import ParserError
 from app.parsers.s7 import S7Parser
 

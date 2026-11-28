@@ -18,9 +18,9 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import (
+    CHAR,
     JSON,
     Boolean,
-    CHAR,
     DateTime,
     ForeignKey,
     Integer,
@@ -174,11 +174,11 @@ class NotificationLogModel(Base):
 
 
 __all__ = [
-    "Base",
     "AirlineModel",
+    "Base",
+    "NotificationLogModel",
     "ProgramModel",
     "RouteModel",
-    "UserModel",
     "SubscriptionModel",
-    "NotificationLogModel",
+    "UserModel",
 ]

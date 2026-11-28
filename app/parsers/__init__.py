@@ -22,24 +22,24 @@ from app.parsers.playwright_base import (
     PlaywrightAirlineParser,
     PlaywrightFetchError,
 )
+from app.parsers.registry import get_all_parsers, get_parser, list_registered_airlines
 from app.parsers.s7 import S7Parser
 from app.parsers.ural_airlines import UralAirlinesParser
 from app.parsers.ural_airlines_pw import UralAirlinesPlaywrightParser
 from app.parsers.yakutia import YakutiaParser
-from app.parsers.registry import get_all_parsers, get_parser, list_registered_airlines
 
 __all__ = [
+    "AeroflotParser",
     "AirlineParser",
-    "ParserError",
-    "RouteBuilder",
     "NordwindParser",
+    "ParserError",
+    "PlaywrightAirlineParser",
+    "PlaywrightFetchError",
+    "RouteBuilder",
+    "S7Parser",
     "UralAirlinesParser",
     "UralAirlinesPlaywrightParser",
     "YakutiaParser",
-    "S7Parser",
-    "AeroflotParser",
-    "PlaywrightAirlineParser",
-    "PlaywrightFetchError",
     "get_all_parsers",
     "get_parser",
     "list_registered_airlines",

@@ -41,6 +41,14 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "N", "UP", "B", "SIM", "RUF"]
+ignore = [
+    # The project's texts, docstrings and comments are in Russian — Cyrillic
+    # homoglyphs are intentional, not typos.
+    "RUF001", "RUF002", "RUF003",
+    # FastAPI's `Annotated[...] = Depends(...)` defaults are the framework's
+    # canonical DI pattern.
+    "B008",
+]
 
 [tool.mypy]
 python_version = "3.12"

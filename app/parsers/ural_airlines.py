@@ -25,11 +25,9 @@ from __future__ import annotations
 
 import logging
 from collections import defaultdict
-from datetime import date
 
 from selectolax.lexbor import LexborHTMLParser as HTMLParser
 
-from app.core.http import HttpClient
 from app.models.domain import (
     AirlineInfo,
     EligibilityCategory,
@@ -171,7 +169,7 @@ class UralAirlinesParser(AirlineParser):
         return routes
 
     def _detect_section(
-        self, table  # noqa: ANN001
+        self, table
     ) -> tuple[str | None, Program, list[EligibilityCategory]]:
         """Find the nearest preceding heading and map it to (section_key, program, eligibility)."""
         node = table.prev
@@ -186,7 +184,7 @@ class UralAirlinesParser(AirlineParser):
             node = node.prev
         return None, Program.FAR_EAST, []
 
-    def _parse_table(self, table) -> list[SubsidizedRoute]:  # noqa: ANN001
+    def _parse_table(self, table) -> list[SubsidizedRoute]:
         routes: list[SubsidizedRoute] = []
         body = table.css_first("tbody") or table
         for row in body.css("tr"):
@@ -207,7 +205,7 @@ class UralAirlinesParser(AirlineParser):
         transfer_via: list[str] = []
         if "трансфер" in route_text.lower():
             # Split on "трансфер" — left part is the route, right part lists cities.
-            head, _, tail = route_text.lower().partition("трансфер")
+            head, _, _tail = route_text.lower().partition("трансфер")
             route_part = route_text[: len(head)]
             transfer_cities = route_text[len(head) + len("трансфер"):]
             transfer_via = [

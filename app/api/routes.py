@@ -1,10 +1,9 @@
 """REST API v1 endpoints (see docs/api_contracts.md for the contract)."""
 from __future__ import annotations
 
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.api.deps import get_session
 from app.api.schemas import (

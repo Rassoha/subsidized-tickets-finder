@@ -43,7 +43,7 @@ def create_app() -> FastAPI:
         try:
             await session.execute(text("SELECT 1"))
             db_ok = True
-        except Exception:  # noqa: BLE001 — health must never raise
+        except Exception:
             db_ok = False
         return {"status": "ok", "db": db_ok, "version": app_version()}
 

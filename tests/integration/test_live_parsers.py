@@ -27,7 +27,6 @@ from app.parsers import (
     AeroflotParser,
     NordwindParser,
     S7Parser,
-    UralAirlinesParser,
     UralAirlinesPlaywrightParser,
     YakutiaParser,
 )

@@ -10,8 +10,8 @@ from __future__ import annotations
 import pytest
 
 from app.models.domain import EligibilityCategory, Program
-from app.parsers.base import ParserError
 from app.parsers.aeroflot import AeroflotParser
+from app.parsers.base import ParserError
 
 
 @pytest.fixture
@@ -61,7 +61,7 @@ class TestAeroflotExtraction:
             ("KGD", "MOW"),
             ("KGD", "LED"),
         }
-        kgd_mow = [r for r in kgd if r.destination_iata == "MOW"][0]
+        kgd_mow = next(r for r in kgd if r.destination_iata == "MOW")
         assert kgd_mow.max_price_rub == 3800
         elig = set(kgd_mow.eligibility)
         assert EligibilityCategory.KALININGRAD_RESIDENTS in elig

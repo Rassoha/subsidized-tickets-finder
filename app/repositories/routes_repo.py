@@ -2,10 +2,10 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import StrEnum
-from typing import Sequence
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -92,7 +92,7 @@ class RoutesRepository:
         eligibility, transfer info). ``first_seen_at`` is preserved on update;
         ``last_seen_at``/``is_active`` are always refreshed.
         """
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         stmt = select(RouteModel).where(
             RouteModel.airline_id == route.airline_id,
             RouteModel.program_code == route.program.value,
@@ -163,7 +163,7 @@ class RoutesRepository:
         disappeared = [m for m in active if m.id not in keep_db_ids]
         for model in disappeared:
             model.is_active = False
-            model.last_seen_at = datetime.now(timezone.utc)
+            model.last_seen_at = datetime.now(UTC)
         if disappeared:
             await session.flush()
         return disappeared

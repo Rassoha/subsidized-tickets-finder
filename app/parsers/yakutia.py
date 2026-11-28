@@ -21,11 +21,9 @@ names — we parse this and mark routes as transfer=True when '*' is present).
 from __future__ import annotations
 
 import logging
-from datetime import date
 
 from selectolax.lexbor import LexborHTMLParser as HTMLParser
 
-from app.core.http import HttpClient
 from app.models.domain import (
     AirlineInfo,
     EligibilityCategory,
@@ -105,7 +103,7 @@ class YakutiaParser(AirlineParser):
         logger.info("Yakutia: parsed %d routes", len(routes))
         return routes
 
-    def _detect_program(self, table) -> Program | None:  # noqa: ANN001
+    def _detect_program(self, table) -> Program | None:
         """Walk backwards from a table to find a heading that identifies the group."""
         node = table.prev
         while node is not None:
@@ -120,7 +118,7 @@ class YakutiaParser(AirlineParser):
             node = node.prev
         return None
 
-    def _parse_table(self, table, *, program: Program) -> list[SubsidizedRoute]:  # noqa: ANN001
+    def _parse_table(self, table, *, program: Program) -> list[SubsidizedRoute]:
         routes: list[SubsidizedRoute] = []
         body = table.css_first("tbody") or table
         for row in body.css("tr"):

@@ -20,15 +20,20 @@ Design notes:
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 from urllib.parse import urlparse
 
 from playwright.async_api import (
     Browser,
     BrowserContext,
-    Error as PlaywrightError,
-    TimeoutError as PlaywrightTimeoutError,
     async_playwright,
+)
+from playwright.async_api import (
+    Error as PlaywrightError,
+)
+from playwright.async_api import (
+    TimeoutError as PlaywrightTimeoutError,
 )
 
 from app.core.config import settings
@@ -116,17 +121,13 @@ class PlaywrightClient:
         """Tear down context, browser and the Playwright driver."""
         for closer in (self._context, self._browser):
             if closer is not None:
-                try:
+                with contextlib.suppress(PlaywrightError):
                     await closer.close()
-                except PlaywrightError:  # pragma: no cover — teardown best effort
-                    pass
         self._context = None
         self._browser = None
         if self._playwright is not None:
-            try:
+            with contextlib.suppress(PlaywrightError):
                 await self._playwright.stop()
-            except PlaywrightError:  # pragma: no cover
-                pass
             self._playwright = None
 
     async def __aenter__(self) -> PlaywrightClient:
@@ -192,14 +193,14 @@ class PlaywrightClient:
             await page.close()
 
     @staticmethod
-    async def _body_snippet(page) -> str:  # noqa: ANN001
+    async def _body_snippet(page) -> str:
         """Whitespace-collapsed page body text for marker checks."""
         try:
             return " ".join((await page.inner_text("body")).split()).lower()
         except PlaywrightError:  # e.g. cross-origin frame quirks
             return ""
 
-    async def _wait_out_challenge(self, page, url: str) -> None:  # noqa: ANN001
+    async def _wait_out_challenge(self, page, url: str) -> None:
         """Poll the tab title/body until the anti-bot interstitial is gone."""
         deadline = asyncio.get_event_loop().time() + self._challenge_wait_sec
         while True:
@@ -219,7 +220,7 @@ class PlaywrightClient:
             logger.debug("Waiting out anti-bot challenge on %s", url)
             await asyncio.sleep(1.5)
 
-    async def _wait_for_content(  # noqa: ANN001, ANN201
+    async def _wait_for_content(
         self, page, url: str, wait_for_text: str | None, settle_sec: float
     ) -> None:
         """Wait for SPA content (text XHR-loaded) or a fixed settle period."""

@@ -1,7 +1,7 @@
 """Unit tests for domain models."""
 from __future__ import annotations
 
-from datetime import date
+from datetime import UTC, date
 
 import pytest
 from pydantic import ValidationError
@@ -77,7 +77,7 @@ class TestSubsidizedRoute:
 
 class TestAvailabilitySnapshot:
     def test_minimal_fields(self) -> None:
-        from datetime import datetime, timezone
+        from datetime import datetime
 
         snap = AvailabilitySnapshot(
             airline_id="nordwind",
@@ -86,14 +86,14 @@ class TestAvailabilitySnapshot:
             depart_date=date(2026, 5, 10),
             available=True,
             observed_price_rub=8200,
-            checked_at=datetime.now(timezone.utc),
+            checked_at=datetime.now(UTC),
         )
         assert snap.origin_iata == "KZN"
         assert snap.destination_iata == "VOG"
         assert snap.observed_price_rub == 8200
 
     def test_observed_price_optional(self) -> None:
-        from datetime import datetime, timezone
+        from datetime import datetime
 
         snap = AvailabilitySnapshot(
             airline_id="nordwind",
@@ -101,7 +101,7 @@ class TestAvailabilitySnapshot:
             destination_iata="VOG",
             depart_date=date(2026, 5, 10),
             available=False,
-            checked_at=datetime.now(timezone.utc),
+            checked_at=datetime.now(UTC),
         )
         assert snap.observed_price_rub is None
 

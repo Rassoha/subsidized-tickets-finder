@@ -11,8 +11,6 @@ from __future__ import annotations
 
 from typing import Any
 
-import pytest
-
 from app.parsers.playwright_base import PlaywrightAirlineParser
 from app.parsers.ural_airlines import UralAirlinesParser
 from app.parsers.ural_airlines_pw import UralAirlinesPlaywrightParser

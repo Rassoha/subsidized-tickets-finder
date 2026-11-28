@@ -1,13 +1,4 @@
 """Models package: pure domain models plus SQLAlchemy persistence models."""
-from app.models.domain import (
-    AirlineInfo,
-    AvailabilitySnapshot,
-    EligibilityCategory,
-    ParseResult,
-    Program,
-    SeasonPeriod,
-    SubsidizedRoute,
-)
 from app.models.db import (
     AirlineModel,
     Base,
@@ -17,22 +8,29 @@ from app.models.db import (
     SubscriptionModel,
     UserModel,
 )
+from app.models.domain import (
+    AirlineInfo,
+    AvailabilitySnapshot,
+    EligibilityCategory,
+    ParseResult,
+    Program,
+    SeasonPeriod,
+    SubsidizedRoute,
+)
 
 __all__ = [
-    # Domain
     "AirlineInfo",
+    "AirlineModel",
     "AvailabilitySnapshot",
+    "Base",
     "EligibilityCategory",
+    "NotificationLogModel",
     "ParseResult",
     "Program",
-    "SeasonPeriod",
-    "SubsidizedRoute",
-    # Persistence
-    "AirlineModel",
-    "Base",
-    "NotificationLogModel",
     "ProgramModel",
     "RouteModel",
+    "SeasonPeriod",
+    "SubsidizedRoute",
     "SubscriptionModel",
     "UserModel",
 ]

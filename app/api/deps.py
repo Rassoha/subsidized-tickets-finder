@@ -15,7 +15,7 @@ _session_factory = None
 
 
 def _init() -> None:
-    global _engine, _session_factory  # noqa: PLW0603
+    global _engine, _session_factory
     if _engine is None:
         _engine = create_engine()
         _session_factory = create_session_factory(_engine)
@@ -37,7 +37,7 @@ async def check_db() -> bool:
         async with _engine.connect() as conn:
             await conn.execute(text("SELECT 1"))
         return True
-    except Exception:  # noqa: BLE001 — health must never raise
+    except Exception:
         return False
 
 
@@ -45,4 +45,4 @@ def app_version() -> str:
     return "0.1.0"
 
 
-__all__ = ["get_session", "check_db", "app_version", "settings"]
+__all__ = ["app_version", "check_db", "get_session", "settings"]

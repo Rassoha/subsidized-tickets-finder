@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import abc
 import logging
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from urllib.parse import urlparse
 
 from app.core.http import HttpClient
@@ -89,7 +89,7 @@ class AirlineParser(abc.ABC):
         routes = await self.fetch_routes()
         return ParseResult(
             airline_id=self.airline_id,
-            fetched_at=datetime.now(timezone.utc),
+            fetched_at=datetime.now(UTC),
             routes=routes,
             parser_version=self.parser_version,
             source_url=info.subsidies_page_url,

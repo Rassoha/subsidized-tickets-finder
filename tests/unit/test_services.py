@@ -7,18 +7,18 @@ faked.
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 from sqlalchemy import select
 
+from app.models.db import NotificationLogModel
 from app.models.domain import (
     EligibilityCategory,
     ParseResult,
     Program,
     SubsidizedRoute,
 )
-from app.models.db import NotificationLogModel
 from app.services import (
     DispatchStats,
     NotificationsService,
@@ -32,7 +32,7 @@ from app.services import (
 def _parse_result(routes: list[SubsidizedRoute], airline_id: str = "nordwind") -> ParseResult:
     return ParseResult(
         airline_id=airline_id,
-        fetched_at=datetime.now(timezone.utc),
+        fetched_at=datetime.now(UTC),
         routes=routes,
         parser_version="0.1.0",
         source_url="https://example.com/subsidies",
@@ -92,14 +92,14 @@ class TestUserService:
 
 class TestSubscriptionsService:
     async def test_create_subscription(self, user_with_subscription) -> None:
-        session, user, sub = user_with_subscription
+        _session, _user, sub = user_with_subscription
         assert sub.is_active is True
         assert sub.origin_iata == "KZN"
 
     async def test_duplicate_subscription_raises(
         self, user_with_subscription, subs_service
     ) -> None:
-        session, user, sub = user_with_subscription
+        session, _user, _sub = user_with_subscription
         with pytest.raises(SubscriptionError, match="уже существует"):
             await subs_service.create(
                 session,
@@ -111,7 +111,7 @@ class TestSubscriptionsService:
     async def test_reactivates_deactivated_subscription(
         self, user_with_subscription, subs_service
     ) -> None:
-        session, user, sub = user_with_subscription
+        session, _user, sub = user_with_subscription
         await subs_service.deactivate(
             session, telegram_id=42, subscription_id=sub.id
         )
@@ -136,7 +136,7 @@ class TestSubscriptionsService:
             )
 
     async def test_same_city_rejected(self, user_with_subscription, subs_service) -> None:
-        session, user, sub = user_with_subscription
+        session, _user, _sub = user_with_subscription
         with pytest.raises(SubscriptionError, match="совпадают"):
             await subs_service.create(
                 session,
@@ -146,7 +146,7 @@ class TestSubscriptionsService:
             )
 
     async def test_bad_iata_rejected(self, user_with_subscription, subs_service) -> None:
-        session, user, sub = user_with_subscription
+        session, _user, _sub = user_with_subscription
         with pytest.raises(SubscriptionError, match="IATA"):
             await subs_service.create(
                 session,
@@ -158,7 +158,7 @@ class TestSubscriptionsService:
     async def test_deactivate_other_users_subscription_fails(
         self, user_with_subscription, subs_service, users_service
     ) -> None:
-        session, user, sub = user_with_subscription
+        session, _user, sub = user_with_subscription
         await users_service.register(session, 43, username="other")
         assert (
             await subs_service.deactivate(
@@ -295,7 +295,7 @@ class TestNotificationsMatching:
     async def test_price_threshold_filters_route(
         self, user_with_subscription, routes_service, notifications_service, subs_service
     ) -> None:
-        session, user, sub = user_with_subscription
+        session, _user, sub = user_with_subscription
         # Subscription with max price 5000: an expensive route must not notify.
         await subs_service.deactivate(session, telegram_id=42, subscription_id=sub.id)
         await subs_service.create(
@@ -322,7 +322,7 @@ class TestNotificationsMatching:
         self, user_with_subscription, routes_service, notifications_service
     ) -> None:
         """The reverse direction (VOG→KZN) must not match a KZN→VOG subscription."""
-        session, user, sub = user_with_subscription
+        session, _user, _sub = user_with_subscription
         existing = SubsidizedRoute(
             airline_id="nordwind",
             program=Program.REGIONAL,
@@ -349,7 +349,7 @@ class TestNotificationsMatching:
     async def test_price_change_notification(
         self, user_with_subscription, routes_service, notifications_service
     ) -> None:
-        session, user, sub = user_with_subscription
+        session, _user, _sub = user_with_subscription
         route = SubsidizedRoute(
             airline_id="nordwind",
             program=Program.REGIONAL,
@@ -372,7 +372,7 @@ class TestNotificationsMatching:
     async def test_disappeared_notification(
         self, user_with_subscription, routes_service, notifications_service
     ) -> None:
-        session, user, sub = user_with_subscription
+        session, _user, _sub = user_with_subscription
         keep = SubsidizedRoute(
             airline_id="nordwind",
             program=Program.REGIONAL,
@@ -383,7 +383,11 @@ class TestNotificationsMatching:
             max_price_rub=8000,
         )
         gone = keep.model_copy(
-            update={"origin_iata": "KZN", "destination_iata": "VOG", "destination_name": "Волгоград"}
+            update={
+                "origin_iata": "KZN",
+                "destination_iata": "VOG",
+                "destination_name": "Волгоград",
+            }
         )
         await routes_service.sync_result(session, _parse_result([keep, gone]))
 
@@ -409,7 +413,8 @@ class FakeSender:
 class TestNotificationsDispatch:
     async def _make_pending(self, db_session, routes_service, notifications_service):
         """Fresh DB: registered user + subscription, then a new route sync."""
-        from app.services import SubscriptionsService as S, UserService as U
+        from app.services import SubscriptionsService as S
+        from app.services import UserService as U
 
         await U().register(db_session, 42, username="ivan")
         await S().create(

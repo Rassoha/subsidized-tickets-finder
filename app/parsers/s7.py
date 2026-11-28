@@ -40,11 +40,9 @@ from __future__ import annotations
 
 import logging
 import re
-from collections import defaultdict
 
 from selectolax.lexbor import LexborHTMLParser as HTMLParser
 
-from app.core.playwright_client import PlaywrightClient
 from app.models.domain import (
     AirlineInfo,
     EligibilityCategory,
@@ -234,7 +232,7 @@ class S7Parser(PlaywrightAirlineParser):
         return routes
 
     @staticmethod
-    def _route_pairs(inner) -> list[tuple[str, str]]:  # noqa: ANN001
+    def _route_pairs(inner) -> list[tuple[str, str]]:
         """Yield (origin, destination) city-name pairs from route <ul> items.
 
         Route lists follow the <strong>«Направления, субсидируемые…»</strong>

@@ -17,7 +17,6 @@ from datetime import date
 
 from selectolax.lexbor import LexborHTMLParser as HTMLParser
 
-from app.core.http import HttpClient
 from app.models.domain import (
     AirlineInfo,
     EligibilityCategory,
@@ -118,7 +117,7 @@ class NordwindParser(AirlineParser):
         logger.info("Nordwind: parsed %d routes", len(routes))
         return routes
 
-    def _detect_program(self, table) -> Program | None:  # noqa: ANN001
+    def _detect_program(self, table) -> Program | None:
         """Detect which program a <table> belongs to.
 
         Strategy: inspect the first data row of the table. Kaliningrad-program
@@ -149,7 +148,7 @@ class NordwindParser(AirlineParser):
             # malformed row. Keep scanning.
         return None
 
-    def _parse_table(self, table, *, program: Program, year: int) -> list[SubsidizedRoute]:  # noqa: ANN001
+    def _parse_table(self, table, *, program: Program, year: int) -> list[SubsidizedRoute]:
         routes: list[SubsidizedRoute] = []
         body = table.css_first("tbody") or table
         for row in body.css("tr"):

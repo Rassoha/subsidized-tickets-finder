@@ -1,8 +1,8 @@
 """Repository for user subscriptions."""
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from typing import Sequence
+from collections.abc import Sequence
+from datetime import UTC, datetime
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -119,7 +119,7 @@ class SubscriptionsRepository:
         if model is None:
             return False
         model.is_active = False
-        model.deactivated_at = datetime.now(timezone.utc)
+        model.deactivated_at = datetime.now(UTC)
         await session.flush()
         return True
 

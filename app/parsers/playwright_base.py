@@ -12,8 +12,8 @@ serves all protected airline sites per parse cycle).
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from datetime import date
-from typing import Callable
 
 from app.core.playwright_client import PlaywrightClient, PlaywrightFetchError
 from app.models.domain import SubsidizedRoute
