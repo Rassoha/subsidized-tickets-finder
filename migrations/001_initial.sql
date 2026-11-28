@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS routes (
     origin_name      VARCHAR(128)  NOT NULL,
     destination_iata CHAR(3)       NOT NULL,
     destination_name VARCHAR(128)  NOT NULL,
-    max_price_rub    INTEGER       NOT NULL,
+    max_price_rub    INTEGER,      -- NULL: route declared without published price (S7)
     transfer         BOOLEAN       NOT NULL DEFAULT FALSE,
     transfer_via     JSONB         NOT NULL DEFAULT '[]'::jsonb,
     season_periods   JSONB         NOT NULL DEFAULT '[]'::jsonb,

@@ -60,7 +60,7 @@ def upgrade() -> None:
         sa.Column("origin_name", sa.String(128), nullable=False),
         sa.Column("destination_iata", sa.CHAR(3), nullable=False),
         sa.Column("destination_name", sa.String(128), nullable=False),
-        sa.Column("max_price_rub", sa.Integer(), nullable=False),
+        sa.Column("max_price_rub", sa.Integer(), nullable=True),
         sa.Column("transfer", sa.Boolean(), nullable=False, server_default="false"),
         sa.Column("transfer_via", JsonType, nullable=False, server_default="[]"),
         sa.Column("season_periods", JsonType, nullable=False, server_default="[]"),

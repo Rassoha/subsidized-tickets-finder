@@ -10,14 +10,37 @@ To run only the fast unit tests:
 
 To run everything (default):
     pytest
+
+Transport notes (2026-11):
+  - Nordwind, Yakutia: plain HTTP.
+  - Ural Airlines, S7, Aeroflot: headless Chromium (Playwright), because the
+    sites are Cloudflare-protected or SPA-rendered.
+  - Aeroflot serves a hard IP block page to some networks (see
+    ``app/parsers/aeroflot.py``); that case is reported as ``ParserError``
+    and the test skips with a clear message instead of failing.
 """
 from __future__ import annotations
 
 import pytest
 
-from app.parsers import NordwindParser, UralAirlinesParser, YakutiaParser
+from app.parsers import (
+    AeroflotParser,
+    NordwindParser,
+    S7Parser,
+    UralAirlinesParser,
+    UralAirlinesPlaywrightParser,
+    YakutiaParser,
+)
+from app.parsers.base import ParserError
+from app.parsers.playwright_base import PlaywrightFetchError
 
 pytestmark = pytest.mark.network
+
+
+def skip_on_block_page(exc: Exception) -> bool:
+    """True when the failure is Aeroflot's IP block page (not a parser bug)."""
+    text = str(exc).lower()
+    return "временно ограничен" in text or "ip block" in text
 
 
 class TestNordwindLive:
@@ -68,7 +91,8 @@ class TestYakutiaLive:
 class TestUralAirlinesLive:
     @pytest.mark.asyncio
     async def test_fetch_routes_returns_non_empty_list(self) -> None:
-        async with UralAirlinesParser() as parser:
+        # Playwright transport: the httpx client gets Cloudflare 403.
+        async with UralAirlinesPlaywrightParser() as parser:
             result = await parser.parse()
         assert result.airline_id == "ural_airlines"
         assert result.route_count > 0
@@ -79,3 +103,38 @@ class TestUralAirlinesLive:
             if r.origin_iata == "HTA" and r.destination_iata == "MOW"
         ]
         assert len(hta_mow) >= 1
+
+
+class TestS7Live:
+    @pytest.mark.asyncio
+    async def test_fetch_routes_returns_non_empty_list(self) -> None:
+        async with S7Parser() as parser:
+            result = await parser.parse()
+        assert result.airline_id == "s7"
+        assert result.route_count > 0
+        # S7 does not publish prices on the info page — routes come with
+        # max_price_rub=None.
+        assert all(r.max_price_rub is None for r in result.routes)
+
+    @pytest.mark.asyncio
+    async def test_dfo_and_kaliningrad_directions(self) -> None:
+        async with S7Parser() as parser:
+            result = await parser.parse()
+        dfo = [r for r in result.routes if r.program.value == "far_east_dfo_residents"]
+        kgd = [r for r in result.routes if r.program.value == "kaliningrad"]
+        assert len(dfo) >= 10
+        assert len(kgd) >= 1
+
+
+class TestAeroflotLive:
+    @pytest.mark.asyncio
+    async def test_fetch_routes_returns_non_empty_list(self) -> None:
+        try:
+            async with AeroflotParser() as parser:
+                result = await parser.parse()
+        except (ParserError, PlaywrightFetchError) as exc:
+            if skip_on_block_page(exc):
+                pytest.skip(f"aeroflot.ru unreachable from this network: {exc}")
+            raise
+        assert result.airline_id == "aeroflot"
+        assert result.route_count > 0

@@ -23,6 +23,7 @@ class Program(StrEnum):
     DFO_SOCIAL = "dfo_social"
     ARCTIC = "arctic"
     NORTH_CAUCASUS = "north_caucasus"
+    OCEAN_CAMP = "ocean_camp"
 
 
 class EligibilityCategory(StrEnum):
@@ -88,7 +89,9 @@ class SubsidizedRoute(BaseModel):
     origin_name: str
     destination_iata: str = Field(..., min_length=3, max_length=3)
     destination_name: str
-    max_price_rub: int = Field(..., gt=0)
+    # ``None`` when the airline declares the route without a published price
+    # cap (S7 lists directions only; the price appears in the booking flow).
+    max_price_rub: int | None = Field(None, ge=1)
     transfer: bool = False
     transfer_via: list[str] = Field(default_factory=list)
     season_periods: list[SeasonPeriod] = Field(default_factory=list)

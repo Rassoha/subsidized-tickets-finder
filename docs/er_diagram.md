@@ -38,7 +38,7 @@ erDiagram
         varchar origin_name
         char destination_iata "3 символа"
         varchar destination_name
-        integer max_price_rub "верхняя граница цены"
+        integer max_price_rub "верхняя граница цены; NULL — цена не опубликована (S7)"
         boolean transfer "есть ли пересадки"
         jsonb transfer_via "города пересадок"
         jsonb season_periods "периоды действия"

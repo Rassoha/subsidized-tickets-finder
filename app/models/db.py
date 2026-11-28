@@ -92,7 +92,7 @@ class RouteModel(Base):
     origin_name: Mapped[str] = mapped_column(String(128))
     destination_iata: Mapped[str] = mapped_column(CHAR(3))
     destination_name: Mapped[str] = mapped_column(String(128))
-    max_price_rub: Mapped[int] = mapped_column(Integer)
+    max_price_rub: Mapped[int | None] = mapped_column(Integer, nullable=True)
     transfer: Mapped[bool] = mapped_column(Boolean, default=False)
     transfer_via: Mapped[list[Any]] = mapped_column(JsonType, default=list)
     season_periods: Mapped[list[Any]] = mapped_column(JsonType, default=list)

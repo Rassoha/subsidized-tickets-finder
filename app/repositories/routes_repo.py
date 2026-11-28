@@ -208,7 +208,9 @@ class RoutesRepository:
         result = await session.scalars(
             select(RouteModel)
             .where(*where)
-            .order_by(RouteModel.max_price_rub, RouteModel.id)
+            # Priced routes first; routes without a published price (S7)
+            # sort last, after the priced ones.
+            .order_by(RouteModel.max_price_rub.is_(None), RouteModel.max_price_rub, RouteModel.id)
             .limit(limit)
             .offset(offset)
         )

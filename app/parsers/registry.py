@@ -6,25 +6,36 @@ parser module explicitly.
 
 To add a new airline parser:
 
-  1. Create ``app/parsers/<airline>.py`` with a class inheriting ``AirlineParser``.
+  1. Create ``app/parsers/<airline>.py`` with a class inheriting ``AirlineParser``
+     (use ``PlaywrightAirlineParser`` when the site is anti-bot protected).
   2. Set the ``airline_id`` class attribute to a stable lowercase id.
   3. Register it in ``_PARSER_REGISTRY`` below.
   4. Export it from ``app/parsers/__init__.py``.
 
 No other code needs to change — the scheduler, services and tests will pick up
 the new parser automatically.
+
+Transport choice (2026-11):
+
+  - ``nordwind``, ``yakutia`` — plain HTTP via ``HttpClient`` (no protection).
+  - ``ural_airlines``, ``s7``, ``aeroflot`` — headless Chromium via
+    ``PlaywrightClient`` (Cloudflare / SPA / IP-blocked plain clients).
 """
 from __future__ import annotations
 
+from app.parsers.aeroflot import AeroflotParser
 from app.parsers.base import AirlineParser
 from app.parsers.nordwind import NordwindParser
-from app.parsers.ural_airlines import UralAirlinesParser
+from app.parsers.s7 import S7Parser
+from app.parsers.ural_airlines_pw import UralAirlinesPlaywrightParser
 from app.parsers.yakutia import YakutiaParser
 
 _PARSER_REGISTRY: dict[str, type[AirlineParser]] = {
     NordwindParser.airline_id: NordwindParser,
-    UralAirlinesParser.airline_id: UralAirlinesParser,
+    UralAirlinesPlaywrightParser.airline_id: UralAirlinesPlaywrightParser,
     YakutiaParser.airline_id: YakutiaParser,
+    S7Parser.airline_id: S7Parser,
+    AeroflotParser.airline_id: AeroflotParser,
 }
 
 
