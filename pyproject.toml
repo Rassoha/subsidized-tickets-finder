@@ -30,10 +30,8 @@ dev = [
     "mypy>=1.13",
 ]
 
-[tool.pytest.ini_options]
-asyncio_mode = "auto"
-testpaths = ["tests"]
-addopts = "-ra --strict-markers"
+# pytest configuration lives in pytest.ini (it overrides pyproject settings
+# when both exist — keeping one authoritative source).
 
 [tool.ruff]
 line-length = 100
