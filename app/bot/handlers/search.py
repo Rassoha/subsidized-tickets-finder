@@ -64,4 +64,4 @@ async def cmd_search(message: Message, command: CommandObject) -> None:
         header_parts.append(f"в {display_city(destination)}")
     header_parts.append(f"— найдено: {total}")
     header = " ".join(header_parts)
-    await message.answer(format_routes(list(routes), header))
+    await message.answer(format_routes(routes, header))

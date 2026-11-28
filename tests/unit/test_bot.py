@@ -71,17 +71,16 @@ def _route(origin="KZN", dest="VOG", price=9000) -> SubsidizedRoute:
 
 class TestFormatters:
     def test_format_routes_with_results(self) -> None:
-        text = format_routes([(_route(), 42)], "Header")
+        text = format_routes([_route()], "Header")
         assert "Header" in text
         assert "Казань → Волгоград" in text
         assert "9 000 ₽" in text
-        assert "[42]" in text
 
     def test_format_routes_empty(self) -> None:
         assert "Ничего не найдено" in format_routes([], "Header")
 
     def test_format_routes_priceless_route(self) -> None:
-        text = format_routes([(_route(price=None), 1)], "Header")
+        text = format_routes([_route(price=None)], "Header")
         assert "цена не опубликована" in text
 
     def test_format_subscriptions_empty(self) -> None:

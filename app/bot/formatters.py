@@ -11,12 +11,12 @@ from app.services.notifications_service import NotificationsService
 _fmt_price = NotificationsService._fmt_price
 
 
-def format_routes(routes: list[tuple[SubsidizedRoute, int]], header: str) -> str:
-    """Route list for /search results. ``routes`` = (domain route, db_id)."""
+def format_routes(routes: list[SubsidizedRoute], header: str) -> str:
+    """Route list for /search results (plain domain routes, already sorted)."""
     if not routes:
         return f"{header}\n\nНичего не найдено. Попробуйте другой город."
     lines = [header, ""]
-    for route, db_id in routes[:15]:
+    for route in routes[:15]:
         price = (
             f"до {_fmt_price(route.max_price_rub)} ₽"
             if route.max_price_rub
@@ -28,7 +28,7 @@ def format_routes(routes: list[tuple[SubsidizedRoute, int]], header: str) -> str
         )
         program = PROGRAM_CATALOG.get(route.program.value, ("?",))[0]
         lines.append(
-            f"• [{db_id}] {route.origin_name} → {route.destination_name} "
+            f"• {route.origin_name} → {route.destination_name} "
             f"— {price}\n"
             f"  ✈️ {route.airline_id} · {program}\n"
             f"  🗓 {seasons}"
