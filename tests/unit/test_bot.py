@@ -56,15 +56,25 @@ class TestPriceInput:
         assert parse_price_input("0") == "invalid"
 
 
-def _route(origin="KZN", dest="VOG", price=9000) -> SubsidizedRoute:
+def _route(
+    origin="KZN",
+    dest="VOG",
+    price=9000,
+    program=Program.REGIONAL,
+    airline_id="nordwind",
+    transfer=False,
+    transfer_via=None,
+) -> SubsidizedRoute:
     return SubsidizedRoute(
-        airline_id="nordwind",
-        program=Program.REGIONAL,
+        airline_id=airline_id,
+        program=program,
         origin_iata=origin,
         origin_name="Казань" if origin == "KZN" else origin,
         destination_iata=dest,
         destination_name="Волгоград" if dest == "VOG" else dest,
         max_price_rub=price,
+        transfer=transfer,
+        transfer_via=transfer_via or [],
         eligibility=[],
     )
 
@@ -176,3 +186,39 @@ class TestHtmlSafety:
         from app.bot.handlers.search import SEARCH_USAGE_TEXT
 
         assert "<" not in SEARCH_USAGE_TEXT
+
+
+class TestRouteGrouping:
+    def test_same_direction_and_price_groups_airlines(self) -> None:
+        """Government-capped fares are identical across airlines — the bot
+        must show one line per direction, not one per airline row."""
+        routes = [
+            _route(),  # KZN → VOG, 9000, nordwind
+            _route(airline_id="aeroflot"),
+            _route(airline_id="ural_airlines"),
+        ]
+        text = format_routes(routes, "Header")
+        assert text.count("Казань → Волгоград") == 1
+        assert "Nordwind" in text
+        assert "Аэрофлот" in text
+        assert "Уральские авиалинии" in text
+
+    def test_same_direction_different_programs_not_grouped(self) -> None:
+        """The same direction under two programs has different subsidies —
+        these are separate offers and must stay separate lines."""
+        routes = [
+            _route(program=Program.REGIONAL),
+            _route(program=Program.KALININGRAD),
+        ]
+        text = format_routes(routes, "Header")
+        assert text.count("Казань → Волгоград") == 2
+
+    def test_same_direction_different_prices_not_grouped(self) -> None:
+        routes = [_route(), _route(price=7000)]
+        text = format_routes(routes, "Header")
+        assert text.count("Казань → Волгоград") == 2
+
+    def test_transfer_note_merged_from_group(self) -> None:
+        routes = [_route(transfer=True, transfer_via=["Москвой"])]
+        text = format_routes(routes, "Header")
+        assert "трансфер" in text

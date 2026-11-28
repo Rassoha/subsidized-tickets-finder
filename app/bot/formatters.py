@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+from collections import OrderedDict
 
 from app.models.db import SubscriptionModel
 from app.models.domain import SubsidizedRoute
@@ -10,31 +11,70 @@ from app.services.notifications_service import NotificationsService
 
 _fmt_price = NotificationsService._fmt_price
 
+#: airline_id → display name (mirrors the parser registry's airline_info).
+AIRLINE_NAMES: dict[str, str] = {
+    "nordwind": "Nordwind",
+    "yakutia": "«Якутия»",
+    "ural_airlines": "Уральские авиалинии",
+    "s7": "S7 Airlines",
+    "aeroflot": "Аэрофлот",
+}
+
 
 def format_routes(routes: list[SubsidizedRoute], header: str) -> str:
-    """Route list for /search results (plain domain routes, already sorted)."""
+    """Route list for /search results.
+
+    Identical (direction, program, price) rows offered by several airlines
+    are grouped into one line: the maximum subsidized fare is set by the
+    government program, so participating airlines legitimately share the
+    same price — the user does not need the same row repeated per airline.
+    """
     if not routes:
         return f"{header}\n\nНичего не найдено. Попробуйте другой город."
+
+    groups: OrderedDict[tuple, list[SubsidizedRoute]] = OrderedDict()
+    for route in routes:
+        key = (
+            route.origin_name,
+            route.destination_name,
+            route.program.value,
+            route.max_price_rub,
+        )
+        groups.setdefault(key, []).append(route)
+
     lines = [header, ""]
-    for route in routes[:15]:
-        price = (
-            f"до {_fmt_price(route.max_price_rub)} ₽"
-            if route.max_price_rub
-            else "цена не опубликована"
+    shown = list(groups.items())[:12]
+    for (origin, dest, program_code, price), group in shown:
+        price_text = (
+            f"до {_fmt_price(price)} ₽" if price else "цена не опубликована"
         )
         seasons = (
-            "; ".join(f"{p.start:%d.%m}–{p.end:%d.%m}" for p in route.season_periods)
+            "; ".join(
+                f"{p.start:%d.%m}–{p.end:%d.%m}" for p in group[0].season_periods
+            )
             or "круглый год"
         )
-        program = PROGRAM_CATALOG.get(route.program.value, ("?",))[0]
-        lines.append(
-            f"• {route.origin_name} → {route.destination_name} "
-            f"— {price}\n"
-            f"  ✈️ {route.airline_id} · {program}\n"
-            f"  🗓 {seasons}"
+        program = PROGRAM_CATALOG.get(program_code, ("?",))[0]
+        airlines = ", ".join(
+            AIRLINE_NAMES.get(r.airline_id, r.airline_id)
+            for r in group
         )
-    if len(routes) > 15:
-        lines.append(f"\n… и ещё {len(routes) - 15} маршрутов. Уточните запрос.")
+        transfers = sorted(
+            {
+                city
+                for r in group
+                for city in r.transfer_via
+            }
+        )
+        transfer_note = f" (трансфер: {', '.join(transfers)})" if transfers else ""
+        lines.append(
+            f"• {origin} → {dest} — {price_text}{transfer_note}\n"
+            f"  ✈️ {airlines}\n"
+            f"  🏛 {program} · 🗓 {seasons}"
+        )
+    remaining = len(groups) - len(shown)
+    if remaining > 0:
+        lines.append(f"\n… и ещё {remaining} направлений. Уточните запрос.")
     return "\n".join(lines)
 
 
