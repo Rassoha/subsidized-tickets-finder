@@ -1,0 +1,26 @@
+# Keep the build context small: the image only needs the app itself.
+.git
+.venv
+venv
+__pycache__
+*.py[cod]
+*.egg-info
+.pytest_cache
+.coverage
+htmlcov
+.ruff_cache
+.mypy_cache
+.env
+.env.local
+*.log
+logs/
+docs/
+README.md
+LICENSE
+CONTRIBUTING.md
+Makefile
+docker-compose*.yml
+dist/
+build/
+.idea/
+.vscode/

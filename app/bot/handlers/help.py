@@ -28,7 +28,7 @@ _CATEGORIES_BLOCK = (
 def build_help_text() -> str:
     """Assemble the help message (pure function, unit-tested)."""
     lines = [_HELP_HEADER]
-    for code, (title, description, _) in sorted(
+    for _, (title, description, _) in sorted(
         PROGRAM_CATALOG.items(), key=lambda kv: kv[1][0]
     ):
         lines.append(f"🏛 <b>{title}</b>\n{description}\n")

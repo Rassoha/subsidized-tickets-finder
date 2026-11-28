@@ -63,7 +63,7 @@ def format_subscriptions(subs: list[SubscriptionModel]) -> str:
     return "\n".join(lines)
 
 
-def parse_price_input(text: str | None) -> int | None | str:
+def parse_price_input(text: str | None) -> int | str | None:
     """Parse the user's price input.
 
     Returns:

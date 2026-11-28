@@ -96,11 +96,6 @@ class TestExtractRoutes:
     def test_transfer_marker_detected(self, parser: YakutiaParser, html: str) -> None:
         routes = parser._extract_routes(html)
         # Певек – Москва* and Якутск – Сочи* should be marked as transfer.
-        transfer_routes = [
-            r
-            for r in routes
-            if r.origin_iata in {"PWE", "YKS"} and r.destination_iata in {"MOW", "AER"}
-        ]
         pevek_mow = next(
             r
             for r in routes

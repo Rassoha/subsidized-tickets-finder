@@ -6,14 +6,11 @@ the FSM decision helpers) lives in pure functions that are tested here.
 """
 from __future__ import annotations
 
-import pytest
-
 from app.bot.cities import display_city, normalize_city_input
 from app.bot.formatters import format_routes, format_subscriptions, parse_price_input
 from app.bot.handlers.help import build_help_text
 from app.bot.keyboards import (
     CANCEL_CALLBACK,
-    cancel_keyboard,
     program_keyboard,
     subscription_list_keyboard,
 )

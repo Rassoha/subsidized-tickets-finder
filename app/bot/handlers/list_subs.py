@@ -16,7 +16,7 @@ logger = logging.getLogger(__name__)
 router = Router(name="list_subs")
 
 
-async def _render(session, telegram_id: int) -> tuple[str, object]:  # noqa: ANN001
+async def _render(session, telegram_id: int) -> tuple[str, object]:
     service = SubscriptionsService()
     subs = await service.list_for_user(session, telegram_id)
     return format_subscriptions(subs), subscription_list_keyboard([s.id for s in subs])

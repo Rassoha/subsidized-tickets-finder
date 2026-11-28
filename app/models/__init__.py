@@ -30,7 +30,7 @@ __all__ = [
     "ProgramModel",
     "RouteModel",
     "SeasonPeriod",
-    "SubsidizedRoute",
     "SubscriptionModel",
+    "SubsidizedRoute",
     "UserModel",
 ]

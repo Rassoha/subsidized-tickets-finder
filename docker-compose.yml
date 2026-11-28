@@ -1,0 +1,97 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-aviasubsidy}
+      POSTGRES_USER: ${POSTGRES_USER:-aviasubsidy}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-aviasubsidy}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-aviasubsidy} -d ${POSTGRES_DB:-aviasubsidy}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    ports:
+      - "5432:5432"
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    ports:
+      - "6379:6379"
+
+  # One-shot migration job: alembic upgrade head, then exit.
+  migrate:
+    build: .
+    command: ["sh", "scripts/init_db.sh"]
+    environment: &app_env
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB:-aviasubsidy}
+      POSTGRES_USER: ${POSTGRES_USER:-aviasubsidy}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-aviasubsidy}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-aviasubsidy}:${POSTGRES_PASSWORD:-aviasubsidy}@postgres:5432/${POSTGRES_DB:-aviasubsidy}
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-CHANGE_ME}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build: .
+    command: ["uvicorn", "app.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment: *app_env
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  worker:
+    build: .
+    command:
+      [
+        "celery", "-A", "app.workers.celery_app.celery_app", "worker",
+        "-Q", "parse.http,parse.browser,notify",
+        "--concurrency", "3",
+        "-l", "INFO",
+      ]
+    environment: *app_env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  beat:
+    build: .
+    command:
+      ["celery", "-A", "app.workers.celery_app.celery_app", "beat", "-l", "INFO"]
+    environment: *app_env
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  bot:
+    build: .
+    command: ["python", "-m", "app.bot.main"]
+    environment: *app_env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  pgdata:
