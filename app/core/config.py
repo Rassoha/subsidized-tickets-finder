@@ -25,8 +25,15 @@ class Settings(BaseSettings):
     postgres_user: str = "aviasubsidy"
     postgres_password: str = "aviasubsidy"
 
+    # Full engine URL override. When set (e.g. ``sqlite+aiosqlite:///./local.db``
+    # for a no-Docker local run), it wins over the ``postgres_*`` parts.
+    database_url: str | None = None
+
     @property
-    def database_url(self) -> str:
+    def db_url(self) -> str:
+        """Effective engine URL for SQLAlchemy (async driver included)."""
+        if self.database_url:
+            return self.database_url
         return (
             f"postgresql+asyncpg://{self.postgres_user}:{self.postgres_password}"
             f"@{self.postgres_host}:{self.postgres_port}/{self.postgres_db}"

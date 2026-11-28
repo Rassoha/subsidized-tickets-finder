@@ -34,14 +34,14 @@ class TestExtractRoutes:
         assert len(routes) > 0
 
     def test_total_route_count(self, parser: YakutiaParser, html: str) -> None:
-        """Fixture has 8 льготные + 5 ДФО = 13 routes."""
+        """Fixture has 10 льготные + 5 ДФО = 15 routes."""
         routes = parser._extract_routes(html)
-        assert len(routes) == 13
+        assert len(routes) == 15
 
     def test_far_east_program_count(self, parser: YakutiaParser, html: str) -> None:
         routes = parser._extract_routes(html)
         far_east = [r for r in routes if r.program is Program.FAR_EAST]
-        assert len(far_east) == 8
+        assert len(far_east) == 10
 
     def test_dfo_residents_program_count(
         self, parser: YakutiaParser, html: str
@@ -152,3 +152,31 @@ class TestSplitRoute:
 
     def test_returns_empty_on_no_separator(self, parser: YakutiaParser) -> None:
         assert parser._split_route("Без разделителя") == ("", "")
+
+
+class TestTwoCellLayout:
+    def test_origin_and_destination_in_separate_cells(
+        self, parser: YakutiaParser, load_fixture
+    ) -> None:
+        """Some tables list cities in two cells («Якутск» | «Санкт-Петербург»);
+        the hyphen inside a city name must not split the route."""
+        routes = parser._extract_routes(load_fixture("yakutia_subsidies.html"))
+        yks_svx = [
+            r
+            for r in routes
+            if r.origin_iata == "YKS" and r.destination_iata == "SVX"
+        ]
+        assert len(yks_svx) == 1
+        assert yks_svx[0].origin_name == "Якутск"
+        assert yks_svx[0].destination_name == "Екатеринбург"
+        assert yks_svx[0].max_price_rub == 6900
+
+    def test_transfer_marker_in_two_cell_row(self, parser: YakutiaParser, load_fixture) -> None:
+        routes = parser._extract_routes(load_fixture("yakutia_subsidies.html"))
+        pwe_krr = [
+            r
+            for r in routes
+            if r.origin_iata == "PWE" and r.destination_iata == "KRR"
+        ]
+        assert pwe_krr and pwe_krr[0].transfer is True
+        assert pwe_krr[0].destination_name == "Краснодар"

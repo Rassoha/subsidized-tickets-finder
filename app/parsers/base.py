@@ -96,8 +96,13 @@ class AirlineParser(abc.ABC):
         )
 
     async def aclose(self) -> None:
-        """Release resources (HTTP client) owned by this parser."""
-        await self._http.aclose()
+        """Release resources (HTTP client) owned by this parser.
+
+        Subclasses may replace the transport (``_http = None``) and override
+        ``aclose`` — the base implementation only closes what it owns.
+        """
+        if self._http is not None:
+            await self._http.aclose()
 
     async def __aenter__(self) -> AirlineParser:
         return self

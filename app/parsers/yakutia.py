@@ -125,8 +125,19 @@ class YakutiaParser(AirlineParser):
             cells = [RouteBuilder.clean(c.text()) for c in row.css("td")]
             if len(cells) < 3:
                 continue
-            # Layout: | # | Route | Price | [*transfer note]
-            _, route_text, price_text = cells[0], cells[1], cells[2]
+            # Layout A: | # | Маршрут | Цена | — route text lives in cells[1].
+            # Layout B: | Откуда | Куда | Цена | — the first two cells are the
+            # city names themselves («Якутск» | «Санкт-Петербург»). The hyphen
+            # inside a city name must not be mistaken for a route separator;
+            # the transfer marker «*» rides on the city name and is stripped
+            # for the lookup.
+            route_text, price_text = cells[1], cells[2]
+            if (
+                not any(sep in route_text for sep in ("–", "—", "↔"))
+                and cells[0] in CITY_TO_IATA
+                and cells[1].replace(TRANSFER_MARKER, "").strip() in CITY_TO_IATA
+            ):
+                route_text = f"{cells[0]} – {cells[1]}"
             route = self._build_route(
                 route_text=route_text,
                 price_text=price_text,

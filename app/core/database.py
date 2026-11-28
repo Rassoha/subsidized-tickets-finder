@@ -1,7 +1,8 @@
 """Async database engine and session factory.
 
-The engine URL comes from ``Settings.database_url`` (PostgreSQL in production,
-``sqlite+aiosqlite://`` in unit tests). Repositories receive an
+The engine URL comes from ``Settings.db_url``: the ``DATABASE_URL`` override
+when set (PostgreSQL in production, a local SQLite file for a no-Docker run),
+otherwise the ``postgres_*`` parts are assembled. Repositories receive an
 ``AsyncSession`` and never touch the engine directly, which keeps them
 testable against in-memory SQLite.
 """
@@ -24,7 +25,7 @@ def create_engine(url: str | None = None) -> AsyncEngine:
     in long-running workers.
     """
     return create_async_engine(
-        url or settings.database_url,
+        url or settings.db_url,
         pool_pre_ping=True,
         echo=False,
     )

@@ -213,15 +213,37 @@ docker compose ps                # все сервисы healthy
 - **Бот**: напишите вашему боту `/start` в Telegram.
 - Миграции применяются автоматически сервисом `migrate` до старта api/bot.
 
-### Локальный запуск без Docker
+### Локальный запуск без Docker и PostgreSQL
+
+Полноценная работа возможна и без Docker: укажите в `.env`
+`DATABASE_URL=sqlite+aiosqlite:///./aviasubsidy.db` (миграции применимы к
+SQLite как есть), задайте токен бота — и используйте скрипт разового цикла
+парсинга вместо Celery/beat:
 
 ```bash
 py -3.12 -m venv .venv
 .venv/Scripts/pip install -e ".[dev]" playwright   # Windows; на Linux: pip install ...
 .venv/Scripts/playwright install chromium
+
+alembic upgrade head                                # создаёт таблицы (SQLite или PostgreSQL)
+.venv/Scripts/python scripts/parse_once.py          # парсинг всех 5 авиакомпаний → БД
+python -m app.bot.main                              # Telegram-бот (long polling)
+
+# REST API на :8000:
+uvicorn app.api.main:app --reload
+```
+
+`scripts/parse_once.py` исполняет тот же пайплайн, что и Celery-воркер
+(парсинг → синк БД → матчинг подписок → уведомления), и безопасен для
+повторного запуска — повторные снимки не создают дубликатов. Для фоновой
+работы по расписанию используется Celery (Docker) или планировщик ОС,
+вызывающий `parse_once.py` раз в 30 минут.
+
+### Локальный запуск с PostgreSQL
+
+```bash
 alembic upgrade head                                # нужен запущенный PostgreSQL
 uvicorn app.api.main:app --reload                   # REST API на :8000
-python -m app.bot.main                              # Telegram-бот (нужен токен)
 celery -A app.workers.celery_app.celery_app worker --pool=solo -Q parse.http,parse.browser,notify -l INFO   # Windows
 celery -A app.workers.celery_app.celery_app beat -l INFO
 ```

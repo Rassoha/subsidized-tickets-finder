@@ -113,7 +113,12 @@ async def _parse_and_notify(airline_id: str) -> dict:
     from app.workers.tasks.send_notifications import collect_from_report, make_sender
 
     parser = get_parser(airline_id)
-    result = await parser.parse()
+    try:
+        result = await parser.parse()
+    finally:
+        # Release the transport (httpx client or Chromium) right away —
+        # the browser must not linger between airlines / task invocations.
+        await parser.aclose()
 
     session_factory = _SessionMixin.session_factory()
     async with session_factory() as session:
