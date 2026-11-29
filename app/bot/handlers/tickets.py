@@ -74,7 +74,7 @@ async def cmd_tickets(message: Message, command: CommandObject) -> None:
         f"🔎 Опрашиваю календари билетов {len(engines)} авиакомпаний…"
     )
 
-    async def one(engine_name: str, client) -> tuple[str, list | None]:
+    async def one(config, client) -> tuple[str, list | None, list[str]]:
         try:
             if isinstance(client, WxClient):
                 entries = await client.calendar(
@@ -88,15 +88,47 @@ async def cmd_tickets(message: Message, command: CommandObject) -> None:
                     destination_iata=destination,
                     days=days,
                 )
-            return engine_name, entries
+            return (
+                config.airline_name,
+                entries,
+                await programs_for(config.airline_id, origin, destination),
+            )
         except (NemoError, WxError) as exc:
-            logger.warning("Calendar %s failed: %s", engine_name, exc)
-            return engine_name, None
+            logger.warning("Calendar %s failed: %s", config.airline_name, exc)
+            return config.airline_name, None, []
 
     results = await asyncio.gather(
-        *(one(config.airline_name, client) for config, client in engines)
+        *(one(config, client) for config, client in engines)
     )
 
     await message.answer(
         format_multi_calendar(results, origin, destination, days)
     )
+
+
+async def programs_for(airline_id: str, origin: str, destination: str) -> list[str]:
+    """Subsidy program titles for this airline's routes (from our DB).
+
+    Falls back to programs of ANY airline serving the direction when the
+    specific airline has no tracked routes — the subsidy is set by the
+    government program, not the carrier.
+    """
+    from app.bot.deps import get_session
+    from app.repositories.reference_repo import PROGRAM_CATALOG
+    from app.services import RoutesService
+
+    async with get_session() as session:
+        service = RoutesService()
+        routes, _ = await service.search(
+            session,
+            airline_id=airline_id,
+            origin_iata=origin,
+            destination_iata=destination,
+        )
+        if not routes:
+            routes, _ = await service.search(
+                session,
+                origin_iata=origin,
+                destination_iata=destination,
+            )
+    return sorted({PROGRAM_CATALOG.get(r.program.value, ("?",))[0] for r in routes})

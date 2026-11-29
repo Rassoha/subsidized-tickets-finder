@@ -279,21 +279,28 @@ def _plural_dates(n: int) -> str:
 
 
 def format_multi_calendar(
-    results: list[tuple[str, list | None]],
+    results: list[tuple],
     origin_iata: str,
     destination_iata: str,
     days: int,
 ) -> str:
     """Multi-airline ticket calendar: one section per booking engine.
 
-    ``results`` = (airline_name, entries | None); ``None`` means the engine
-    failed or is not integrated — rendered as a note, not an exception.
+    ``results`` = (airline_name, entries | None, subsidy_programs);
+    ``entries is None`` means the engine failed or is not integrated —
+    rendered as a note, not an exception. ``subsidy_programs`` lists the
+    government subsidy programs tracked for this direction (from the
+    parsed routes DB) — shown with every ticket section.
     """
     lines = [f"🎟 Билеты {origin_iata} → {destination_iata} на {days} дней:", ""]
     all_on_sale = []
 
-    for airline_name, entries in results:
+    for airline_name, entries, programs in results:
         lines.append(f"✈️ {airline_name}")
+        if programs:
+            lines.append(f"   🏛 Вид субсидии: {', '.join(programs)}")
+        else:
+            lines.append("   🏛 вид субсидии не заявлен в отслеживаемых маршрутах")
         if entries is None:
             lines.append("   ⚠️ движок недоступен — попробуйте позже")
             lines.append("")

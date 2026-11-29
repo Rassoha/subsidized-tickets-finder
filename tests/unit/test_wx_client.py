@@ -78,9 +78,11 @@ def _cal(day: int, price: int | None, on_sale: bool = True):
 class TestMultiCalendarOnSaleWithoutPrice:
     def test_on_sale_without_price_rendered(self) -> None:
         results = [
-            ("Уральские авиалинии", [_cal(5, None), _cal(6, None), _cal(7, None, on_sale=False)]),
+            ("Уральские авиалинии", [_cal(5, None), _cal(6, None), _cal(7, None, on_sale=False)],
+             ["Перевозки жителей Калининградской области"]),
         ]
         text = format_multi_calendar(results, "KGD", "MOW", 30)
+        assert "🏛 Вид субсидии: Перевозки жителей Калининградской области" in text
         assert "🟡 2 даты в продаже без опубликованной цены" in text
         assert "05.12, 06.12" in text
         assert "цена видна при бронировании" in text
@@ -89,9 +91,9 @@ class TestMultiCalendarOnSaleWithoutPrice:
 
     def test_mixed_engines(self) -> None:
         results = [
-            ("Nordwind", [_cal(26, 5189)]),
-            ("Уральские авиалинии", [_cal(5, None)]),
-            ("S7", None),
+            ("Nordwind", [_cal(26, 5189)], ["Перевозки жителей Калининградской области"]),
+            ("Уральские авиалинии", [_cal(5, None)], []),
+            ("S7", None, []),
         ]
         text = format_multi_calendar(results, "KGD", "MOW", 30)
         assert "26.12 — 5 189 ₽ 🏆" in text

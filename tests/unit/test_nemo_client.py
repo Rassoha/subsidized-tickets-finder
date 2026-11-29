@@ -133,26 +133,40 @@ class TestPriceCalendarFormatter:
 class TestMultiCalendarFormatter:
     def test_merges_airlines_and_marks_global_cheapest(self) -> None:
         results = [
-            ("Nordwind", [_entry(26, 5189), _entry(28, 4289)]),
-            ("«Якутия»", [_entry(5, 20500)]),
+            (
+                "Nordwind",
+                [_entry(26, 5189), _entry(28, 4289)],
+                ["Перевозки жителей Калининградской области"],
+            ),
+            ("«Якутия»", [_entry(5, 20500)], ["Перевозки жителей ДФО"]),
         ]
         text = format_multi_calendar(results, "KGD", "MOW", 30)
         assert "✈️ Nordwind" in text and "✈️ «Якутия»" in text
+        assert "🏛 Вид субсидии: Перевозки жителей Калининградской области" in text
+        assert "🏛 Вид субсидии: Перевозки жителей ДФО" in text
         assert "26.12 — 5 189 ₽" in text
         assert "05.12 — 20 500 ₽" in text
         assert "🏆 Самая дешёвая цена на весь маршрут — 4 289 ₽ на 28.12 у Nordwind" in text
 
+    def test_missing_subsidy_is_declared(self) -> None:
+        results = [("Nordwind", [_entry(26, 5189)], [])]
+        text = format_multi_calendar(results, "AAA", "MOW", 30)
+        assert "вид субсидии не заявлен в отслеживаемых маршрутах" in text
+
     def test_engine_failure_rendered_as_note(self) -> None:
-        results = [("Nordwind", None), ("«Якутия»", [_entry(7, 21000)])]
+        results = [
+            ("Nordwind", None, []),
+            ("«Якутия»", [_entry(7, 21000)], ["Перевозки жителей ДФО"]),
+        ]
         text = format_multi_calendar(results, "YKS", "MOW", 30)
         assert "движок недоступен" in text
         assert "✈️ «Якутия»" in text
 
     def test_all_engines_empty_gives_hint(self) -> None:
         results = [
-            ("Nordwind", [_cal(1, None, on_sale=False)]),
-            ("«Якутия»", [_cal(2, None, on_sale=False)]),
-            ("Уральские авиалинии", [_cal(3, None, on_sale=False)]),
+            ("Nordwind", [_cal(1, None, on_sale=False)], ["Региональная программа"]),
+            ("«Якутия»", [_cal(2, None, on_sale=False)], []),
+            ("Уральские авиалинии", [_cal(3, None, on_sale=False)], []),
         ]
         text = format_multi_calendar(results, "HTA", "MOW", 30)
         assert "ни один подключённый движок" in text.lower()
