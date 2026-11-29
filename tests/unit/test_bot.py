@@ -171,7 +171,7 @@ class TestDispatcher:
         # aiogram stores sub-routers; one per command group, plus the
         # fallback router that must be registered last.
         routers = dispatcher.sub_routers
-        assert len(routers) == 7
+        assert len(routers) == 8
         from app.bot.handlers.fallback import router as fallback_router
 
         assert routers[-1] is fallback_router

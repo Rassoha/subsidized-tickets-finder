@@ -222,3 +222,48 @@ def format_fresh(
         if shown >= 15:
             break
     return "\n".join(lines)
+
+
+def format_price_calendar(
+    entries: list,
+    origin_iata: str,
+    destination_iata: str,
+    days: int,
+) -> str:
+    """Concrete tickets on concrete dates — the Nemo price calendar.
+
+    Shows every on-sale date with its minimum fare, marks the cheapest one,
+    and summarizes dates where nothing is on sale yet.
+    """
+    if not entries:
+        return (
+            "Не удалось получить цены — авиакомпания не отдала календарь. "
+            "Попробуйте позже."
+        )
+    on_sale = [e for e in entries if e.price_rub is not None]
+    lines = [
+        f"🎟 Билеты {origin_iata} → {destination_iata} на {days} дней:",
+        "",
+    ]
+    if not on_sale:
+        lines.append("На ближайшие даты билетов в продаже нет — окно продаж "
+                     "ещё не открыто.")
+        return "\n".join(lines)
+
+    cheapest = min(on_sale, key=lambda e: e.price_rub)
+    for entry in on_sale[:15]:
+        price = f"{_fmt_price(entry.price_rub)} ₽"
+        mark = " 🏆 самый дешёвый" if entry is cheapest else ""
+        lines.append(f"🟢 {entry.depart_date:%d.%m} — {price}{mark}")
+    no_sale = len(entries) - len(on_sale)
+    if no_sale:
+        lines.append(f"⚪️ Ещё {no_sale} дат без билетов в продаже.")
+
+    tail = (
+        f"\n💡 Билетов в продаже: {len(on_sale)}. Самая дешёвая цена — "
+        f"{_fmt_price(cheapest.price_rub)} ₽ на {cheapest.depart_date:%d.%m}. "
+        f"Цены минимальные за 1 взрослого, фактический тариф виден при "
+        f"бронировании."
+    )
+    lines.append(tail)
+    return "\n".join(lines)

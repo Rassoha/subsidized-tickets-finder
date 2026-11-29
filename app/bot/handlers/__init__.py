@@ -10,6 +10,7 @@ from app.bot.handlers.list_subs import router as list_subs_router
 from app.bot.handlers.search import router as search_router
 from app.bot.handlers.start import router as start_router
 from app.bot.handlers.subscribe import router as subscribe_router
+from app.bot.handlers.tickets import router as tickets_router
 
 
 def all_routers() -> list[Router]:
@@ -20,6 +21,7 @@ def all_routers() -> list[Router]:
         subscribe_router,
         list_subs_router,
         search_router,
+        tickets_router,
         fresh_router,
         fallback_router,  # must stay last: catches everything unmatched
     ]
@@ -34,4 +36,5 @@ __all__ = [
     "search_router",
     "start_router",
     "subscribe_router",
+    "tickets_router",
 ]
