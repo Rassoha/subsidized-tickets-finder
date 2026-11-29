@@ -82,6 +82,46 @@ async def cmd_tickets(message: Message, command: CommandObject) -> None:
         )
         return
 
+    on_sale = [e for e in entries if e.price_rub is not None]
+    if on_sale:
+        await message.answer(
+            format_price_calendar(entries, origin, destination, days)
+        )
+        return
+
+    # Empty calendar: most likely the direction is served by another airline
+    # (the booking-engine integration currently covers Nordwind only).
+    other_airlines = await _airlines_for_direction(origin, destination)
+    hint = ""
+    if other_airlines:
+        hint = (
+            f"\n\nℹ️ Этот маршрут выполняют: {', '.join(other_airlines)}. "
+            f"Их календарь билетов пока не подключён — попробуйте направление "
+            f"Nordwind, например /tickets Калининград Москва."
+        )
+    else:
+        hint = (
+            "\n\nℹ️ В отслеживаемых маршрутах это направление не найдено — "
+            "возможно, окно продаж ещё не открыто."
+        )
     await message.answer(
-        format_price_calendar(entries, origin, destination, days)
+        "⚪️ Билетов в продаже на ближайшие даты не найдено." + hint
     )
+
+
+async def _airlines_for_direction(origin: str, destination: str) -> list[str]:
+    """Airline display names currently serving this direction (from our DB)."""
+    from app.bot.deps import get_session
+    from app.bot.formatters import AIRLINE_NAMES
+    from app.services import RoutesService
+
+    async with get_session() as session:
+        routes, _ = await RoutesService().search(
+            session, origin_iata=origin, destination_iata=destination
+        )
+    seen: list[str] = []
+    for route in routes:
+        name = AIRLINE_NAMES.get(route.airline_id, route.airline_id)
+        if name not in seen:
+            seen.append(name)
+    return seen
