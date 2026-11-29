@@ -127,19 +127,19 @@ class TestFormatters:
 class TestKeyboards:
     def test_program_keyboard_lists_all_programs(self) -> None:
         keyboard = program_keyboard()
-        callback_data = [btn.callback_data for row in keyboard.export() for btn in row]
+        callback_data = [btn.callback_data for row in keyboard.inline_keyboard for btn in row]
         assert "sub:prog:kaliningrad" in callback_data
         assert "sub:prog:any" in callback_data
         assert CANCEL_CALLBACK in callback_data
 
     def test_subscription_list_keyboard(self) -> None:
         keyboard = subscription_list_keyboard([3, 12])
-        callback_data = [btn.callback_data for row in keyboard.export() for btn in row]
+        callback_data = [btn.callback_data for row in keyboard.inline_keyboard for btn in row]
         assert callback_data == ["sub:del:3", "sub:del:12"]
 
     def test_empty_subscription_list_keyboard(self) -> None:
         keyboard = subscription_list_keyboard([])
-        assert keyboard.export() == []
+        assert keyboard.inline_keyboard == []
 
 
 class TestHelpText:
