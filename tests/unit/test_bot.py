@@ -20,7 +20,7 @@ from app.bot.keyboards import (
     subscription_list_keyboard,
 )
 from app.models.db import SubscriptionModel
-from app.models.domain import Program, SubsidizedRoute
+from app.models.domain import Program, SeasonPeriod, SubsidizedRoute
 
 
 class TestCityNormalization:
@@ -69,6 +69,7 @@ def _route(
     airline_id="nordwind",
     transfer=False,
     transfer_via=None,
+    season_periods=None,
 ) -> SubsidizedRoute:
     return SubsidizedRoute(
         airline_id=airline_id,
@@ -80,6 +81,7 @@ def _route(
         max_price_rub=price,
         transfer=transfer,
         transfer_via=transfer_via or [],
+        season_periods=season_periods or [],
         eligibility=[],
     )
 
@@ -90,6 +92,8 @@ class TestFormatters:
         assert "Header" in text
         assert "Казань → Волгоград" in text
         assert "9 000 ₽" in text
+        # Routes without declared periods are labelled honestly.
+        assert "даты не объявлены перевозчиком" in text
 
     def test_format_routes_empty(self) -> None:
         assert "Ничего не найдено" in format_routes([], "Header")
@@ -164,8 +168,13 @@ class TestDispatcher:
         from app.bot.main import build_dispatcher
 
         dispatcher = build_dispatcher()
-        # aiogram stores sub-routers; one per command group.
-        assert len(dispatcher.sub_routers) == 6
+        # aiogram stores sub-routers; one per command group, plus the
+        # fallback router that must be registered last.
+        routers = dispatcher.sub_routers
+        assert len(routers) == 7
+        from app.bot.handlers.fallback import router as fallback_router
+
+        assert routers[-1] is fallback_router
 
 
 class TestHtmlSafety:
@@ -238,6 +247,23 @@ class TestFreshFormatter:
         assert "9 000 ₽" in text
         assert "18:30 29.11" in text
         assert "Nordwind" in text
+        assert "даты не объявлены перевозчиком" in text
+
+    def test_format_fresh_shows_sale_periods_with_now_marker(self) -> None:
+        from datetime import date, datetime
+
+        today = date.today()
+        route = _route(
+            season_periods=[
+                SeasonPeriod(start=today, end=today),          # active today
+                SeasonPeriod(start=date(today.year, 2, 1), end=date(today.year, 2, 10)),
+            ]
+        )
+        text = format_fresh(
+            [(route, datetime(2026, 11, 29, 18, 30))], "Header"
+        )
+        assert f"{today:%d.%m}–{today:%d.%m} ✅ идёт сейчас" in text
+        assert "01.02–10.02" in text
 
     def test_format_fresh_empty(self) -> None:
         assert "Пока пусто" in format_fresh([], "Header")

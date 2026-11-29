@@ -3,10 +3,11 @@ from __future__ import annotations
 
 import re
 from collections import OrderedDict
-from datetime import datetime
+from dataclasses import dataclass
+from datetime import date, datetime
 
 from app.models.db import SubscriptionModel
-from app.models.domain import SubsidizedRoute
+from app.models.domain import SeasonPeriod, SubsidizedRoute
 from app.repositories.reference_repo import PROGRAM_CATALOG
 from app.services.notifications_service import NotificationsService
 
@@ -22,60 +23,107 @@ AIRLINE_NAMES: dict[str, str] = {
 }
 
 
-def format_routes(routes: list[SubsidizedRoute], header: str) -> str:
-    """Route list for /search results.
+@dataclass(frozen=True, slots=True)
+class TicketEntry:
+    """One concrete subsidized ticket: a direction × program × price bound
+    to a single sale date range. A route with N season periods yields N
+    tickets; routes without declared periods yield one «dates unknown»
+    ticket (S7, Yakutia publish directions only)."""
 
-    Identical (direction, program, price) rows offered by several airlines
-    are grouped into one line: the maximum subsidized fare is set by the
-    government program, so participating airlines legitimately share the
-    same price — the user does not need the same row repeated per airline.
-    """
+    origin: str
+    dest: str
+    program_code: str
+    price: int | None
+    period: SeasonPeriod | None
+    airlines: tuple[str, ...]
+    transfer_via: tuple[str, ...]
+
+    @property
+    def period_text(self) -> str:
+        if self.period is None:
+            return "📅 даты не объявлены перевозчиком"
+        today = date.today()
+        mark = " ✅ идёт сейчас" if self.period.contains(today) else ""
+        return f"📅 {self.period.start:%d.%m}–{self.period.end:%d.%m}{mark}"
+
+    @property
+    def price_text(self) -> str:
+        return f"до {_fmt_price(self.price)} ₽" if self.price else "цена не опубликована"
+
+    @property
+    def airlines_text(self) -> str:
+        return ", ".join(AIRLINE_NAMES.get(a, a) for a in self.airlines)
+
+
+def _expand_tickets(routes: list[SubsidizedRoute]) -> list[TicketEntry]:
+    """Expand routes into concrete ticket entries, merging airlines that
+    offer the identical ticket (the fare cap is set by the program, so the
+    same ticket legitimately appears under several airlines)."""
+    merged: OrderedDict[tuple, dict] = OrderedDict()
+    for route in routes:
+        periods: list[SeasonPeriod | None] = list(route.season_periods) or [None]
+        for period in periods:
+            period_key = None if period is None else (period.start, period.end)
+            key = (
+                route.origin_name,
+                route.destination_name,
+                route.program.value,
+                route.max_price_rub,
+                period_key,
+            )
+            entry = merged.setdefault(
+                key,
+                {
+                    "origin": route.origin_name,
+                    "dest": route.destination_name,
+                    "program_code": route.program.value,
+                    "price": route.max_price_rub,
+                    "period": period,
+                    "airlines": [],
+                    "transfer_via": set(),
+                },
+            )
+            if route.airline_id not in entry["airlines"]:
+                entry["airlines"].append(route.airline_id)
+            entry["transfer_via"].update(route.transfer_via)
+
+    return [
+        TicketEntry(
+            origin=entry["origin"],
+            dest=entry["dest"],
+            program_code=entry["program_code"],
+            price=entry["price"],
+            period=entry["period"],
+            airlines=tuple(entry["airlines"]),
+            transfer_via=tuple(sorted(entry["transfer_via"])),
+        )
+        for entry in merged.values()
+    ]
+
+
+def _render_ticket(entry: TicketEntry) -> str:
+    transfer_note = (
+        f" (трансфер: {', '.join(entry.transfer_via)})" if entry.transfer_via else ""
+    )
+    program = PROGRAM_CATALOG.get(entry.program_code, ("?",))[0]
+    return (
+        f"🎟 {entry.origin} → {entry.dest} — {entry.price_text}{transfer_note}\n"
+        f"   {entry.period_text} · ✈️ {entry.airlines_text} · 🏛 {program}"
+    )
+
+
+def format_routes(routes: list[SubsidizedRoute], header: str) -> str:
+    """Ticket list for /search: one concrete ticket per direction × period."""
     if not routes:
         return f"{header}\n\nНичего не найдено. Попробуйте другой город."
 
-    groups: OrderedDict[tuple, list[SubsidizedRoute]] = OrderedDict()
-    for route in routes:
-        key = (
-            route.origin_name,
-            route.destination_name,
-            route.program.value,
-            route.max_price_rub,
-        )
-        groups.setdefault(key, []).append(route)
-
+    tickets = _expand_tickets(routes)
+    shown = tickets[:15]
     lines = [header, ""]
-    shown = list(groups.items())[:12]
-    for (origin, dest, program_code, price), group in shown:
-        price_text = (
-            f"до {_fmt_price(price)} ₽" if price else "цена не опубликована"
-        )
-        seasons = (
-            "; ".join(
-                f"{p.start:%d.%m}–{p.end:%d.%m}" for p in group[0].season_periods
-            )
-            or "круглый год"
-        )
-        program = PROGRAM_CATALOG.get(program_code, ("?",))[0]
-        airlines = ", ".join(
-            AIRLINE_NAMES.get(r.airline_id, r.airline_id)
-            for r in group
-        )
-        transfers = sorted(
-            {
-                city
-                for r in group
-                for city in r.transfer_via
-            }
-        )
-        transfer_note = f" (трансфер: {', '.join(transfers)})" if transfers else ""
-        lines.append(
-            f"• {origin} → {dest} — {price_text}{transfer_note}\n"
-            f"  ✈️ {airlines}\n"
-            f"  🏛 {program} · 🗓 {seasons}"
-        )
-    remaining = len(groups) - len(shown)
+    lines.extend(_render_ticket(entry) for entry in shown)
+    remaining = len(tickets) - len(shown)
     if remaining > 0:
-        lines.append(f"\n… и ещё {remaining} направлений. Уточните запрос.")
+        lines.append(f"\n… и ещё {remaining} билетов. Уточните запрос.")
     return "\n".join(lines)
 
 
@@ -131,31 +179,46 @@ def parse_price_input(text: str | None) -> int | str | None:
 def format_fresh(
     items: list[tuple[SubsidizedRoute, datetime | None]], header: str
 ) -> str:
-    """The «born now» feed for /fresh: newest parser finds with timestamps."""
+    """The «born now» feed for /fresh: newest parser finds with timestamps.
+
+    One ticket per sale period — each date range is its own product.
+    """
     if not items:
         return (
             f"{header}\n\nПока пусто. Запустите цикл парсинга — и новые "
             "маршруты появятся здесь."
         )
     lines = [header, ""]
-    for route, seen in items[:15]:
+    shown = 0
+    for route, seen in items:
         price = (
             f"до {_fmt_price(route.max_price_rub)} ₽"
             if route.max_price_rub
             else "цена не опубликована"
         )
-        seasons = (
-            "; ".join(f"{p.start:%d.%m}–{p.end:%d.%m}" for p in route.season_periods)
-            or "круглый год"
-        )
         program = PROGRAM_CATALOG.get(route.program.value, ("?",))[0]
         airline = AIRLINE_NAMES.get(route.airline_id, route.airline_id)
         seen_str = seen.strftime("%H:%M %d.%m") if seen else "?"
-        lines.append(
-            f"🆕 {route.origin_name} → {route.destination_name} — {price}\n"
-            f"  ✈️ {airline} · {program}\n"
-            f"  🗓 {seasons} · 👀 замечен {seen_str}"
-        )
-    if len(items) > 15:
-        lines.append(f"\n… и ещё {len(items) - 15} свежих маршрутов.")
+        # One ticket per sale period — each range is its own product.
+        periods: list[SeasonPeriod | None] = list(route.season_periods) or [None]
+        for period in periods:
+            if period is None:
+                period_text = "📅 даты не объявлены перевозчиком"
+            else:
+                mark = (
+                    " ✅ идёт сейчас"
+                    if period.contains(date.today())
+                    else ""
+                )
+                period_text = f"📅 {period.start:%d.%m}–{period.end:%d.%m}{mark}"
+            lines.append(
+                f"🎟 {route.origin_name} → {route.destination_name} — {price}\n"
+                f"   {period_text} · ✈️ {airline} · 🏛 {program}\n"
+                f"   👀 замечен {seen_str}"
+            )
+            shown += 1
+            if shown >= 15:
+                break
+        if shown >= 15:
+            break
     return "\n".join(lines)
