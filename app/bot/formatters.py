@@ -269,6 +269,15 @@ def format_price_calendar(
     return "\n".join(lines)
 
 
+def _plural_dates(n: int) -> str:
+    """«1 дата», «2 даты», «5 дат» — for user-facing summaries."""
+    if n % 10 == 1 and n % 100 != 11:
+        return "дата"
+    if n % 10 in (2, 3, 4) and n % 100 not in (12, 13, 14):
+        return "даты"
+    return "дат"
+
+
 def format_multi_calendar(
     results: list[tuple[str, list | None]],
     origin_iata: str,
@@ -289,21 +298,32 @@ def format_multi_calendar(
             lines.append("   ⚠️ движок недоступен — попробуйте позже")
             lines.append("")
             continue
-        on_sale = [e for e in entries if e.price_rub is not None]
+        on_sale = [e for e in entries if getattr(e, "on_sale", True)]
+        priced = [e for e in on_sale if e.price_rub is not None]
         if not on_sale:
             lines.append("   ⚪️ билетов в продаже нет (маршрут не у этой "
                          "авиакомпании или окно продаж не открыто)")
             lines.append("")
             continue
-        all_on_sale.extend((airline_name, e) for e in on_sale)
-        cheapest = min(on_sale, key=lambda e: e.price_rub)
-        for entry in on_sale[:8]:
-            price = f"{_fmt_price(entry.price_rub)} ₽"
-            mark = " 🏆" if entry is cheapest else ""
-            lines.append(f"   🟢 {entry.depart_date:%d.%m} — {price}{mark}")
+        all_on_sale.extend((airline_name, e) for e in priced)
+        if priced:
+            cheapest = min(priced, key=lambda e: e.price_rub)
+            for entry in priced[:8]:
+                price = f"{_fmt_price(entry.price_rub)} ₽"
+                mark = " 🏆" if entry is cheapest else ""
+                lines.append(f"   🟢 {entry.depart_date:%d.%m} — {price}{mark}")
+        # Dates on sale without a published fare (Уральские): the engine
+        # confirms sales but the fare appears only in the booking flow.
+        no_fare = [e for e in on_sale if e.price_rub is None]
+        if no_fare:
+            shown = ", ".join(f"{e.depart_date:%d.%m}" for e in no_fare[:10])
+            lines.append(
+                f"   🟡 {len(no_fare)} {_plural_dates(len(no_fare))} в продаже "
+                f"без опубликованной цены: {shown} — цена видна при бронировании"
+            )
         no_sale = len(entries) - len(on_sale)
         if no_sale:
-            lines.append(f"   ⚪️ ещё {no_sale} дат без продаж")
+            lines.append(f"   ⚪️ ещё {no_sale} {_plural_dates(no_sale)} без продаж")
         lines.append("")
 
     if all_on_sale:
@@ -318,8 +338,8 @@ def format_multi_calendar(
         )
     else:
         lines.append(
-            "ℹ️ Ни один подключённый движок не отдал билетов в продажу. "
-            "Подключены календари: Nordwind, «Якутия». Направления других "
-            "авиакомпаний (Уральские, S7, Аэрофлот) пока без календарей."
+            "ℹ️ Ни один подключённый движок (Nordwind, «Якутия», Уральские "
+            "авиалинии) не отдал билетов в продажу на эти даты. Направления "
+            "S7 и Аэрофлота пока без подключённых календарей."
         )
     return "\n".join(lines)

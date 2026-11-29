@@ -39,14 +39,17 @@ _DEFAULT_CLASS = "Economy"
 class CalendarEntry:
     """One concrete purchasable offer: a date and its minimum fare.
 
-    ``price_rub is None`` — no tickets on sale for this date (the airline
-    has not opened the window or does not fly that day).
+    ``price_rub is None`` with ``on_sale=True`` — the airline sells tickets
+    for this date but publishes the fare only inside the booking flow
+    (Уральские deliver dates without prices). ``on_sale=False`` — nothing
+    on sale for this date.
     """
 
     depart_date: date
     price_rub: int | None
     currency: str | None
     info: tuple[str, ...]
+    on_sale: bool = True
 
 
 class NemoError(Exception):
@@ -199,6 +202,9 @@ class NemoClient:
                     price_rub=int(amount) if amount is not None else None,
                     currency=price.get("currency"),
                     info=tuple(item.get("info") or []),
+                    # Nemo semantics: a date without a fare is NOT on sale
+                    # (window closed / no flights that day).
+                    on_sale=amount is not None,
                 )
             )
         entries.sort(key=lambda e: e.depart_date)

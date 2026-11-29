@@ -19,8 +19,9 @@ from aiogram.types import Message
 
 from app.bot.cities import normalize_city_input
 from app.bot.formatters import format_multi_calendar
-from app.core.booking_engines import nemo_clients
+from app.core.booking_engines import engine_clients
 from app.core.nemo_client import NemoError
+from app.core.wx_client import WxClient, WxError
 
 logger = logging.getLogger(__name__)
 router = Router(name="tickets")
@@ -68,20 +69,27 @@ async def cmd_tickets(message: Message, command: CommandObject) -> None:
         message.from_user.id,  # type: ignore[union-attr]
         origin, destination, days,
     )
-    engines = nemo_clients()
+    engines = engine_clients()
     await message.answer(
-        f"🔎 Опрашиваю календари цен {len(engines)} авиакомпаний…"
+        f"🔎 Опрашиваю календари билетов {len(engines)} авиакомпаний…"
     )
 
-    async def one(engine_name: str, nemo) -> tuple[str, list | None]:
+    async def one(engine_name: str, client) -> tuple[str, list | None]:
         try:
-            entries = await nemo.price_calendar(
-                origin_iata=origin,
-                destination_iata=destination,
-                days=days,
-            )
+            if isinstance(client, WxClient):
+                entries = await client.calendar(
+                    origin_iata=origin,
+                    destination_iata=destination,
+                    days=days,
+                )
+            else:
+                entries = await client.price_calendar(
+                    origin_iata=origin,
+                    destination_iata=destination,
+                    days=days,
+                )
             return engine_name, entries
-        except NemoError as exc:
+        except (NemoError, WxError) as exc:
             logger.warning("Calendar %s failed: %s", engine_name, exc)
             return engine_name, None
 

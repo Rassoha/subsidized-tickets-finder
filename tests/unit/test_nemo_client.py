@@ -90,6 +90,18 @@ def _entry(day: int, price: int | None):
     )
 
 
+def _cal(day: int, price: int | None, on_sale: bool = True):
+    from app.core.nemo_client import CalendarEntry
+
+    return CalendarEntry(
+        depart_date=date(2026, 12, day),
+        price_rub=price,
+        currency="RUB" if price else None,
+        info=(),
+        on_sale=on_sale,
+    )
+
+
 class TestPriceCalendarFormatter:
     def test_on_sale_dates_with_cheapest_mark(self) -> None:
         text = format_price_calendar(
@@ -137,9 +149,11 @@ class TestMultiCalendarFormatter:
         assert "✈️ «Якутия»" in text
 
     def test_all_engines_empty_gives_hint(self) -> None:
-        text = format_multi_calendar(
-            [("Nordwind", [_entry(1, None)]), ("«Якутия»", [_entry(2, None)])],
-            "HTA", "MOW", 30,
-        )
+        results = [
+            ("Nordwind", [_cal(1, None, on_sale=False)]),
+            ("«Якутия»", [_cal(2, None, on_sale=False)]),
+            ("Уральские авиалинии", [_cal(3, None, on_sale=False)]),
+        ]
+        text = format_multi_calendar(results, "HTA", "MOW", 30)
         assert "ни один подключённый движок" in text.lower()
-        assert "Уральские, S7, Аэрофлот" in text
+        assert "S7 и Аэрофлота" in text
