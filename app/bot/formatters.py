@@ -267,3 +267,59 @@ def format_price_calendar(
     )
     lines.append(tail)
     return "\n".join(lines)
+
+
+def format_multi_calendar(
+    results: list[tuple[str, list | None]],
+    origin_iata: str,
+    destination_iata: str,
+    days: int,
+) -> str:
+    """Multi-airline ticket calendar: one section per booking engine.
+
+    ``results`` = (airline_name, entries | None); ``None`` means the engine
+    failed or is not integrated — rendered as a note, not an exception.
+    """
+    lines = [f"🎟 Билеты {origin_iata} → {destination_iata} на {days} дней:", ""]
+    all_on_sale = []
+
+    for airline_name, entries in results:
+        lines.append(f"✈️ {airline_name}")
+        if entries is None:
+            lines.append("   ⚠️ движок недоступен — попробуйте позже")
+            lines.append("")
+            continue
+        on_sale = [e for e in entries if e.price_rub is not None]
+        if not on_sale:
+            lines.append("   ⚪️ билетов в продаже нет (маршрут не у этой "
+                         "авиакомпании или окно продаж не открыто)")
+            lines.append("")
+            continue
+        all_on_sale.extend((airline_name, e) for e in on_sale)
+        cheapest = min(on_sale, key=lambda e: e.price_rub)
+        for entry in on_sale[:8]:
+            price = f"{_fmt_price(entry.price_rub)} ₽"
+            mark = " 🏆" if entry is cheapest else ""
+            lines.append(f"   🟢 {entry.depart_date:%d.%m} — {price}{mark}")
+        no_sale = len(entries) - len(on_sale)
+        if no_sale:
+            lines.append(f"   ⚪️ ещё {no_sale} дат без продаж")
+        lines.append("")
+
+    if all_on_sale:
+        best_airline, best = min(all_on_sale, key=lambda pair: pair[1].price_rub)
+        lines.append(
+            f"🏆 Самая дешёвая цена на весь маршрут — {_fmt_price(best.price_rub)} ₽ "
+            f"на {best.depart_date:%d.%m} у {best_airline}."
+        )
+        lines.append(
+            "💡 Цены минимальные за 1 взрослого; фактический тариф виден при "
+            "бронировании на сайте авиакомпании."
+        )
+    else:
+        lines.append(
+            "ℹ️ Ни один подключённый движок не отдал билетов в продажу. "
+            "Подключены календари: Nordwind, «Якутия». Направления других "
+            "авиакомпаний (Уральские, S7, Аэрофлот) пока без календарей."
+        )
+    return "\n".join(lines)

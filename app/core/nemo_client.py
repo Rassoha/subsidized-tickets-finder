@@ -54,15 +54,21 @@ class NemoError(Exception):
 
 
 class NemoClient:
-    """Async client for the Nemo GraphQL booking API (guest session)."""
+    """Async client for the Nemo GraphQL booking API (guest session).
+
+    Several airlines run Nemo with their own GraphQL endpoint:
+    Nordwind on ``n4.websky.aero``, «Якутия» on ``r3.websky.aero``.
+    """
 
     def __init__(
         self,
         *,
+        api_url: str = API_URL,
         origin_site: str = "https://nordwindairlines.ru",
         timeout: float = 60.0,
         max_retries: int = 3,
     ) -> None:
+        self._api_url = api_url
         self._origin_site = origin_site
         self._max_retries = max_retries
         self._client = httpx.AsyncClient(
@@ -105,7 +111,7 @@ class NemoClient:
         async for attempt in retrying:
             with attempt:
                 response = await self._client.post(
-                    API_URL, json=payload, headers=self._runtime_headers()
+                    self._api_url, json=payload, headers=self._runtime_headers()
                 )
         if response.status_code != 200:
             raise NemoError(f"HTTP {response.status_code}: {response.text[:200]}")

@@ -12,7 +12,7 @@ import pytest
 import respx
 from httpx import Response
 
-from app.bot.formatters import format_price_calendar
+from app.bot.formatters import format_multi_calendar, format_price_calendar
 from app.core.nemo_client import NemoClient, NemoError
 
 API_URL = "https://n4.websky.aero/graphql/query/nemo"
@@ -117,3 +117,29 @@ class TestPriceCalendarFormatter:
 
     def test_empty_calendar(self) -> None:
         assert "Не удалось получить цены" in format_price_calendar([], "KGD", "MOW", 30)
+
+class TestMultiCalendarFormatter:
+    def test_merges_airlines_and_marks_global_cheapest(self) -> None:
+        results = [
+            ("Nordwind", [_entry(26, 5189), _entry(28, 4289)]),
+            ("«Якутия»", [_entry(5, 20500)]),
+        ]
+        text = format_multi_calendar(results, "KGD", "MOW", 30)
+        assert "✈️ Nordwind" in text and "✈️ «Якутия»" in text
+        assert "26.12 — 5 189 ₽" in text
+        assert "05.12 — 20 500 ₽" in text
+        assert "🏆 Самая дешёвая цена на весь маршрут — 4 289 ₽ на 28.12 у Nordwind" in text
+
+    def test_engine_failure_rendered_as_note(self) -> None:
+        results = [("Nordwind", None), ("«Якутия»", [_entry(7, 21000)])]
+        text = format_multi_calendar(results, "YKS", "MOW", 30)
+        assert "движок недоступен" in text
+        assert "✈️ «Якутия»" in text
+
+    def test_all_engines_empty_gives_hint(self) -> None:
+        text = format_multi_calendar(
+            [("Nordwind", [_entry(1, None)]), ("«Якутия»", [_entry(2, None)])],
+            "HTA", "MOW", 30,
+        )
+        assert "ни один подключённый движок" in text.lower()
+        assert "Уральские, S7, Аэрофлот" in text
