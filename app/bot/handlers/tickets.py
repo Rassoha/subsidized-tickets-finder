@@ -85,7 +85,9 @@ async def cmd_tickets(message: Message, command: CommandObject) -> None:
             logger.warning("Calendar %s failed: %s", engine_name, exc)
             return engine_name, None
 
-    results = await asyncio.gather(*(one(name, client) for name, client in engines))
+    results = await asyncio.gather(
+        *(one(config.airline_name, client) for config, client in engines)
+    )
 
     await message.answer(
         format_multi_calendar(results, origin, destination, days)
