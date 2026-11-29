@@ -1,7 +1,7 @@
 """Unit tests for repositories on in-memory SQLite."""
 from __future__ import annotations
 
-from datetime import date
+from datetime import UTC, date
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -334,3 +334,47 @@ class TestNotificationsRepository:
             await repo.mark_status(seeded_session, dedup_key="missing", status="sent")
             is False
         )
+
+class TestRecentRoutes:
+    async def test_recent_orders_by_first_seen_desc(
+        self, seeded_session: AsyncSession, make_route
+    ) -> None:
+        """The /fresh feed: newest discoveries first."""
+        from datetime import datetime
+
+        from app.models.db import RouteModel
+
+        repo = RoutesRepository()
+        older = await repo.upsert(
+            seeded_session, make_route(origin_iata="AAA", destination_iata="MOW")
+        )
+        newer = await repo.upsert(
+            seeded_session, make_route(origin_iata="BBB", destination_iata="MOW")
+        )
+        await seeded_session.flush()
+
+        # The upsert stamps last_seen_at, not first_seen_at (kept from insert);
+        # set them explicitly to control the ordering.
+        for model, ts in (
+            (older.db_id, datetime(2026, 1, 1, tzinfo=UTC)),
+            (1, datetime(2026, 6, 1, tzinfo=UTC)),
+            (newer.db_id, datetime(2026, 12, 1, tzinfo=UTC)),
+        ):
+            row = await seeded_session.get(RouteModel, model if model != 1 else 1)
+            row.first_seen_at = ts
+        await seeded_session.flush()
+
+        recent = await repo.recent(seeded_session, limit=3)
+        assert [m.id for m in recent] == [newer.db_id, 1, older.db_id]
+
+    async def test_recent_respects_limit(
+        self, seeded_session: AsyncSession, make_route
+    ) -> None:
+        repo = RoutesRepository()
+        for dest in ("OVB", "LED", "AER"):
+            await repo.upsert(
+                seeded_session,
+                make_route(origin_iata="KZN", destination_iata=dest),
+            )
+        recent = await repo.recent(seeded_session, limit=2)
+        assert len(recent) == 2

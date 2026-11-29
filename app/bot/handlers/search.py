@@ -58,6 +58,13 @@ async def cmd_search(message: Message, command: CommandObject) -> None:
             origin_iata=origin,
             destination_iata=destination,
         )
+    logger.info(
+        "/search from telegram_id=%s: %s→%s → %d routes",
+        message.from_user.id,  # type: ignore[union-attr]
+        origin,
+        destination or "any",
+        total,
+    )
 
     header_parts = [f"🔍 Маршруты из {display_city(origin)}"]
     if destination:

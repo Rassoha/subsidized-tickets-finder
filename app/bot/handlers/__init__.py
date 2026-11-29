@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from aiogram import Router
 
+from app.bot.handlers.fresh import router as fresh_router
 from app.bot.handlers.help import router as help_router
 from app.bot.handlers.list_subs import router as list_subs_router
 from app.bot.handlers.search import router as search_router
@@ -18,8 +19,16 @@ def all_routers() -> list[Router]:
         subscribe_router,
         list_subs_router,
         search_router,
+        fresh_router,
     ]
 
 
-__all__ = ["all_routers", "help_router", "list_subs_router", "search_router",
-           "start_router", "subscribe_router"]
+__all__ = [
+    "all_routers",
+    "fresh_router",
+    "help_router",
+    "list_subs_router",
+    "search_router",
+    "start_router",
+    "subscribe_router",
+]

@@ -143,3 +143,14 @@ class RoutesService:
     ) -> SubsidizedRoute | None:
         model = await self._routes.get(session, route_id)
         return self._routes.to_domain(model) if model else None
+
+    async def recent(
+        self, session: AsyncSession, *, limit: int = 15
+    ) -> list[tuple[SubsidizedRoute, datetime]]:
+        """Freshest finds: active routes ordered by discovery time (newest first).
+
+        Returns ``(route, first_seen_at)`` pairs — the «born now» feed behind
+        the bot's ``/fresh`` command.
+        """
+        models = await self._routes.recent(session, limit=limit)
+        return [(self._routes.to_domain(m), m.first_seen_at) for m in models]

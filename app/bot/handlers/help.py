@@ -1,6 +1,8 @@
 """Handler for /help — programs and eligibility reference."""
 from __future__ import annotations
 
+import logging
+
 from aiogram import Router
 from aiogram.filters import Command
 from aiogram.types import Message
@@ -8,6 +10,7 @@ from aiogram.types import Message
 from app.repositories.reference_repo import PROGRAM_CATALOG
 from app.services.notifications_service import _ELIGIBILITY_LABELS
 
+logger = logging.getLogger(__name__)
 router = Router(name="help")
 
 _HELP_HEADER = (
@@ -41,4 +44,5 @@ def build_help_text() -> str:
 
 @router.message(Command("help"))
 async def cmd_help(message: Message) -> None:
+    logger.info("/help from telegram_id=%s", message.from_user.id)
     await message.answer(build_help_text(), disable_web_page_preview=True)

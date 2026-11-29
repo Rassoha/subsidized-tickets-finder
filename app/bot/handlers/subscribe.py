@@ -43,6 +43,7 @@ async def cmd_subscribe(message: Message, state: FSMContext) -> None:
 
 @router.callback_query(F.data == CANCEL_CALLBACK)
 async def cancel_dialog(callback: CallbackQuery, state: FSMContext) -> None:
+    logger.info("Subscribe dialog cancelled by telegram_id=%s", callback.from_user.id)
     await state.clear()
     await callback.message.edit_text("Диалог отменён. /subscribe — начать заново.")
     await callback.answer()
@@ -100,6 +101,9 @@ async def process_destination(message: Message, state: FSMContext) -> None:
 @router.callback_query(SubscribeStates.program, F.data.startswith("sub:prog:"))
 async def process_program(callback: CallbackQuery, state: FSMContext) -> None:
     choice = callback.data.removeprefix("sub:prog:")
+    logger.info(
+        "Program chosen by telegram_id=%s: %s", callback.from_user.id, choice
+    )
     program_code = None if choice == "any" else choice
     await state.update_data(program_code=program_code)
     await state.set_state(SubscribeStates.price)

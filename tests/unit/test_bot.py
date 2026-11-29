@@ -7,7 +7,12 @@ the FSM decision helpers) lives in pure functions that are tested here.
 from __future__ import annotations
 
 from app.bot.cities import display_city, normalize_city_input
-from app.bot.formatters import format_routes, format_subscriptions, parse_price_input
+from app.bot.formatters import (
+    format_fresh,
+    format_routes,
+    format_subscriptions,
+    parse_price_input,
+)
 from app.bot.handlers.help import build_help_text
 from app.bot.keyboards import (
     CANCEL_CALLBACK,
@@ -159,8 +164,8 @@ class TestDispatcher:
         from app.bot.main import build_dispatcher
 
         dispatcher = build_dispatcher()
-        # aiogram stores sub-routers; there must be 5 command routers.
-        assert len(dispatcher.sub_routers) == 5
+        # aiogram stores sub-routers; one per command group.
+        assert len(dispatcher.sub_routers) == 6
 
 
 class TestHtmlSafety:
@@ -222,3 +227,22 @@ class TestRouteGrouping:
         routes = [_route(transfer=True, transfer_via=["Москвой"])]
         text = format_routes(routes, "Header")
         assert "трансфер" in text
+
+class TestFreshFormatter:
+    def test_format_fresh_with_items(self) -> None:
+        from datetime import datetime
+
+        text = format_fresh([(_route(), datetime(2026, 11, 29, 18, 30))], "Header")
+        assert "Header" in text
+        assert "Казань → Волгоград" in text
+        assert "9 000 ₽" in text
+        assert "18:30 29.11" in text
+        assert "Nordwind" in text
+
+    def test_format_fresh_empty(self) -> None:
+        assert "Пока пусто" in format_fresh([], "Header")
+
+    def test_format_fresh_priceless_route(self) -> None:
+        text = format_fresh([(_route(price=None), None)], "Header")
+        assert "цена не опубликована" in text
+        assert "замечен ?" in text

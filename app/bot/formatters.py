@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import re
 from collections import OrderedDict
+from datetime import datetime
 
 from app.models.db import SubscriptionModel
 from app.models.domain import SubsidizedRoute
@@ -126,3 +127,35 @@ def parse_price_input(text: str | None) -> int | str | None:
     if value <= 0 or value > 10_000_000:
         return "invalid"
     return value
+
+def format_fresh(
+    items: list[tuple[SubsidizedRoute, datetime | None]], header: str
+) -> str:
+    """The «born now» feed for /fresh: newest parser finds with timestamps."""
+    if not items:
+        return (
+            f"{header}\n\nПока пусто. Запустите цикл парсинга — и новые "
+            "маршруты появятся здесь."
+        )
+    lines = [header, ""]
+    for route, seen in items[:15]:
+        price = (
+            f"до {_fmt_price(route.max_price_rub)} ₽"
+            if route.max_price_rub
+            else "цена не опубликована"
+        )
+        seasons = (
+            "; ".join(f"{p.start:%d.%m}–{p.end:%d.%m}" for p in route.season_periods)
+            or "круглый год"
+        )
+        program = PROGRAM_CATALOG.get(route.program.value, ("?",))[0]
+        airline = AIRLINE_NAMES.get(route.airline_id, route.airline_id)
+        seen_str = seen.strftime("%H:%M %d.%m") if seen else "?"
+        lines.append(
+            f"🆕 {route.origin_name} → {route.destination_name} — {price}\n"
+            f"  ✈️ {airline} · {program}\n"
+            f"  🗓 {seasons} · 👀 замечен {seen_str}"
+        )
+    if len(items) > 15:
+        lines.append(f"\n… и ещё {len(items) - 15} свежих маршрутов.")
+    return "\n".join(lines)

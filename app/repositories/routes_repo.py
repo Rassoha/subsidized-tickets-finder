@@ -225,3 +225,19 @@ class RoutesRepository:
             )
             or 0
         )
+
+    async def recent(
+        self, session: AsyncSession, *, limit: int = 15
+    ) -> Sequence[RouteModel]:
+        """Newest active routes by ``first_seen_at`` — the «born now» feed.
+
+        Each parse cycle stamps ``first_seen_at`` when a route is discovered
+        for the first time; this query surfaces those freshest finds.
+        """
+        result = await session.scalars(
+            select(RouteModel)
+            .where(RouteModel.is_active.is_(True))
+            .order_by(RouteModel.first_seen_at.desc(), RouteModel.id.desc())
+            .limit(limit)
+        )
+        return result.all()

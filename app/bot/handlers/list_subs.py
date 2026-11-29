@@ -24,6 +24,7 @@ async def _render(session, telegram_id: int) -> tuple[str, object]:
 
 @router.message(Command("subscriptions"))
 async def cmd_subscriptions(message: Message) -> None:
+    logger.info("/subscriptions from telegram_id=%s", message.from_user.id)
     async with get_session() as session:
         text, keyboard = await _render(
             session, message.from_user.id  # type: ignore[union-attr]
