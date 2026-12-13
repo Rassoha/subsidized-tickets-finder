@@ -16,16 +16,16 @@ C4Container
     ContainerDb(db, "PostgreSQL", "PostgreSQL 16", "Маршруты, подписки, пользователи")
     ContainerDb(cache, "Redis", "Redis 7", "Брокер Celery, кеш, дедупликация")
 
-    Rel(user, bot, "команды")
-    Rel(bot, tgapi, "API")
-    Rel(user, api, "чтение")
+    Rel(user, bot, "")
+    Rel(bot, tgapi, "")
+    Rel(user, api, "")
 
-    Rel(worker, airlines, "парсинг")
-    Rel(worker, db, "данные")
-    Rel(worker, cache, "очереди")
-    Rel(bot, db, "CRUD")
-    Rel(api, db, "чтение")
-    Rel(api, cache, "кеш")
+    Rel(worker, airlines, "")
+    Rel(worker, db, "")
+    Rel(worker, cache, "")
+    Rel(bot, db, "")
+    Rel(api, db, "")
+    Rel(api, cache, "")
 ```
 
 ## Ответственности контейнеров

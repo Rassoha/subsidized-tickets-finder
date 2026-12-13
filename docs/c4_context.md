@@ -14,12 +14,12 @@ C4Context
     System_Ext(telegram, "Telegram", "Приём команд и отправка уведомлений")
     System_Ext(airlines, "Сайты авиакомпаний", "Nordwind, Якутия, Урал, S7, Аэрофлот")
 
-    Rel(passenger, tracker, "команды")
-    Rel(tracker, passenger, "уведомления")
-    Rel(admin, tracker, "API")
+    Rel(passenger, tracker, "")
+    Rel(tracker, passenger, "")
+    Rel(admin, tracker, "")
     
-    Rel(tracker, telegram, "Bot API")
-    Rel(tracker, airlines, "парсинг")
+    Rel(tracker, telegram, "")
+    Rel(tracker, airlines, "")
 ```
 
 ## Границы системы
