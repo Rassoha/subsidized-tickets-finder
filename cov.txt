@@ -1,0 +1,71 @@
+........................................................................ [ 31%]
+........................................................................ [ 62%]
+........................................................................ [ 93%]
+..............                                                           [100%]
+=============================== tests coverage ================================
+_______________ coverage: platform win32, python 3.12.6-final-0 _______________
+
+Name                                      Stmts   Miss  Cover
+-------------------------------------------------------------
+app\__init__.py                               0      0   100%
+app\api\__init__.py                           2      0   100%
+app\api\deps.py                              27     14    48%
+app\api\main.py                              23      5    78%
+app\api\routes.py                            64     16    75%
+app\api\schemas.py                           62      0   100%
+app\bot\__init__.py                           0      0   100%
+app\bot\cities.py                            29      1    97%
+app\bot\deps.py                              22     12    45%
+app\bot\formatters.py                       172      8    95%
+app\bot\handlers\__init__.py                 13      0   100%
+app\bot\handlers\fallback.py                 11      2    82%
+app\bot\handlers\fresh.py                    18      4    78%
+app\bot\handlers\help.py                     22      2    91%
+app\bot\handlers\list_subs.py                40     24    40%
+app\bot\handlers\search.py                   37     22    41%
+app\bot\handlers\start.py                    17      5    71%
+app\bot\handlers\subscribe.py                82     50    39%
+app\bot\handlers\tickets.py                  60     42    30%
+app\bot\keyboards.py                         23      3    87%
+app\bot\main.py                              34     16    53%
+app\bot\telegram_sender.py                   17     17     0%
+app\core\__init__.py                          2      0   100%
+app\core\booking_engines.py                  20      7    65%
+app\core\config.py                           31      3    90%
+app\core\database.py                          7      2    71%
+app\core\http.py                             63     33    48%
+app\core\nemo_client.py                      78      5    94%
+app\core\playwright_client.py               110     84    24%
+app\core\wx_client.py                        58      3    95%
+app\models\__init__.py                        3      0   100%
+app\models\db.py                             75      0   100%
+app\models\domain.py                         91      0   100%
+app\parsers\__init__.py                      10      0   100%
+app\parsers\aeroflot.py                      70      7    90%
+app\parsers\base.py                         105     14    87%
+app\parsers\nordwind.py                      86     10    88%
+app\parsers\playwright_base.py               33      9    73%
+app\parsers\registry.py                      18      0   100%
+app\parsers\s7.py                            67      6    91%
+app\parsers\ural_airlines.py                 98      9    91%
+app\parsers\ural_airlines_pw.py              12      0   100%
+app\parsers\yakutia.py                       87     10    89%
+app\repositories\__init__.py                  5      0   100%
+app\repositories\notifications_repo.py       33      5    85%
+app\repositories\reference_repo.py           27      0   100%
+app\repositories\routes_repo.py              92      2    98%
+app\repositories\subscriptions_repo.py       46      4    91%
+app\repositories\users_repo.py               29      1    97%
+app\services\__init__.py                      5      0   100%
+app\services\notifications_service.py       124      7    94%
+app\services\routes_service.py               64      6    91%
+app\services\subscriptions_service.py        57      8    86%
+app\services\users_service.py                17      2    88%
+app\workers\__init__.py                       0      0   100%
+app\workers\celery_app.py                     6      0   100%
+app\workers\tasks\__init__.py                 0      0   100%
+app\workers\tasks\parse_routes.py            63     15    76%
+app\workers\tasks\send_notifications.py      39     17    56%
+-------------------------------------------------------------
+TOTAL                                      2506    512    80%
+230 passed in 46.36s

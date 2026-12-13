@@ -75,7 +75,7 @@ C4Container
     Person(user, "Пассажир-льготник", "Пользователь Telegram")
     System_Ext(tgapi, "Telegram Bot API", "")
     System_Ext(airlines, "Сайты авиакомпаний", "")
-    Container_Bot(bot, "Telegram Bot", "Python, aiogram 3.x", "Команды, FSM-подписка, поиск")
+    Container(bot, "Telegram Bot", "Python, aiogram 3.x", "Команды, FSM-подписка, поиск")
     Container(api, "REST API", "Python, FastAPI", "Чтение данных, Swagger UI")
     Container(worker, "Parser Worker", "Python, Celery + beat", "Цикл парсинга, дифф, уведомления")
     ContainerDb(db, "PostgreSQL", "PostgreSQL 16", "Маршруты, подписки, журнал")

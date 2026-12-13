@@ -10,7 +10,7 @@ C4Container
     System_Ext(tgapi, "Telegram Bot API", "Внешний API Telegram")
     System_Ext(airlines, "Сайты авиакомпаний", "Nordwind, Якутия, Уральские, S7, Аэрофлот")
 
-    Container_Bot(bot, "Telegram Bot", "Python, aiogram 3.x", "Диалоги с пользователем: регистрация, FSM-подписка, поиск, список подписок")
+    Container(bot, "Telegram Bot", "Python, aiogram 3.x", "Диалоги с пользователем: регистрация, FSM-подписка, поиск, список подписок")
     Container(api, "REST API", "Python, FastAPI + Uvicorn", "Программный доступ к данным: маршруты, авиакомпании, программы, подписки. OpenAPI/Swagger из коробки")
     Container(worker, "Parser Worker", "Python, Celery worker + beat", "Цикл каждые 30 мин: парсинг всех авиакомпаний, дифф, матчинг подписок, постановка уведомлений")
     ContainerDb(db, "PostgreSQL", "PostgreSQL 16", "Маршруты, подписки, пользователи, журнал уведомлений")
