@@ -60,11 +60,11 @@ C4Context
     System(aviasubsidy, "Aviasubsidy Tracker", "Сбор маршрутов, хранение, уведомления подписчиков")
     System_Ext(telegram, "Telegram Bot API", "Доставка уведомлений и приём команд")
     System_Ext(airlines, "Сайты авиакомпаний", "Nordwind, Якутия, Уральские, S7, Аэрофлот")
-    Rel(passenger, aviasubsidy, "Команды /start /subscribe /search", "Telegram")
-    Rel(aviasubsidy, passenger, "Уведомления", "Telegram push")
-    Rel(admin, aviasubsidy, "REST-запросы", "HTTPS/JSON")
-    Rel(aviasubsidy, telegram, "sendMessage, FSM", "HTTPS")
-    Rel(aviasubsidy, airlines, "HTTP GET / headless Chrome", "HTTPS")
+    Rel(passenger, aviasubsidy, "", "")
+    Rel(aviasubsidy, passenger, "", "")
+    Rel(admin, aviasubsidy, "", "")
+    Rel(aviasubsidy, telegram, "", "")
+    Rel(aviasubsidy, airlines, "", "")
 ```
 
 ### Контейнеры (C4, уровень 2)
@@ -80,13 +80,13 @@ C4Container
     Container(worker, "Parser Worker", "Python, Celery + beat", "Цикл парсинга, дифф, уведомления")
     ContainerDb(db, "PostgreSQL", "PostgreSQL 16", "Маршруты, подписки, журнал")
     ContainerDb(cache, "Redis", "Redis 7", "Брокер Celery")
-    Rel(user, bot, "Команды", "HTTPS")
-    Rel(bot, tgapi, "sendMessage / FSM", "HTTPS")
-    Rel(worker, airlines, "httpx / Playwright", "HTTPS")
-    Rel(worker, db, "Чтение снимка, запись", "TCP")
-    Rel(worker, cache, "Очереди задач", "TCP")
-    Rel(bot, db, "CRUD подписок, поиск", "TCP")
-    Rel(api, db, "Чтение маршрутов", "TCP")
+    Rel(user, bot, "", "")
+    Rel(bot, tgapi, "", "")
+    Rel(worker, airlines, "", "")
+    Rel(worker, db, "", "")
+    Rel(worker, cache, "", "")
+    Rel(bot, db, "", "")
+    Rel(api, db, "", "")
 ```
 
 Подробные диаграммы и объяснения: [docs/c4_context.md](docs/c4_context.md),
