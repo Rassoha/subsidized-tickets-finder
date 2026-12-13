@@ -10,22 +10,22 @@ C4Container
     System_Ext(tgapi, "Telegram Bot API", "Внешний API Telegram")
     System_Ext(airlines, "Сайты авиакомпаний", "Nordwind, Якутия, Уральские, S7, Аэрофлот")
 
-    Container(bot, "Telegram Bot", "Python, aiogram 3.x", "Диалоги с пользователем: регистрация, FSM-подписка, поиск, список подписок")
-    Container(api, "REST API", "Python, FastAPI + Uvicorn", "Программный доступ к данным: маршруты, авиакомпании, программы, подписки. OpenAPI/Swagger из коробки")
-    Container(worker, "Parser Worker", "Python, Celery worker + beat", "Цикл каждые 30 мин: парсинг всех авиакомпаний, дифф, матчинг подписок, постановка уведомлений")
-    ContainerDb(db, "PostgreSQL", "PostgreSQL 16", "Маршруты, подписки, пользователи, журнал уведомлений")
-    ContainerDb(cache, "Redis", "Redis 7", "Брокер Celery, кеш частых запросов /search, дедупликация")
+    Container(bot, "Telegram Bot", "Python, aiogram 3.x", "Диалоги: регистрация, FSM-подписка, поиск")
+    Container(api, "REST API", "Python, FastAPI", "Маршруты, авиакомпании, подписки. OpenAPI/Swagger")
+    Container(worker, "Parser Worker", "Python, Celery", "Парсинг каждые 30 мин, дифф, матчинг подписок")
+    ContainerDb(db, "PostgreSQL", "PostgreSQL 16", "Маршруты, подписки, пользователи")
+    ContainerDb(cache, "Redis", "Redis 7", "Брокер Celery, кеш, дедупликация")
 
-    Rel(user, bot, "Команды Telegram", "HTTPS")
-    Rel(bot, tgapi, "sendMessage / FSM", "HTTPS")
-    Rel(user, api, "Чтение данных (опционально)", "HTTPS/JSON")
+    Rel(user, bot, "команды")
+    Rel(bot, tgapi, "API")
+    Rel(user, api, "чтение")
 
-    Rel(worker, airlines, "HTTP GET (httpx) / headless Chrome (Playwright)", "HTTPS")
-    Rel(worker, db, "Чтение прошлого снимка, запись маршрутов", "asyncpg/TCP")
-    Rel(worker, cache, "Очереди задач", "RESP/TCP")
-    Rel(bot, db, "CRUD подписок, поиск маршрутов", "asyncpg/TCP")
-    Rel(api, db, "Чтение маршрутов", "asyncpg/TCP")
-    Rel(api, cache, "Кеш горячих выборок", "RESP/TCP")
+    Rel(worker, airlines, "парсинг")
+    Rel(worker, db, "данные")
+    Rel(worker, cache, "очереди")
+    Rel(bot, db, "CRUD")
+    Rel(api, db, "чтение")
+    Rel(api, cache, "кеш")
 ```
 
 ## Ответственности контейнеров

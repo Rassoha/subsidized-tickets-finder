@@ -4,30 +4,22 @@
 
 ```mermaid
 C4Context
-    title Aviasubsidy Tracker — контекст системы
+    title Aviasubsidy Tracker (Контекст)
 
-    Person(passenger, "Пассажир-льготник", "Пользователь с правом на субсидированный билет (молодёжь до 23, пенсионеры 55+/60+, инвалиды, многодетные и др.)")
-    Person(admin, "Администратор", "Разработчик/оператор: смотрит статистику и данные через Swagger UI")
+    Person(passenger, "Пассажир-льготник", "Ищет и отслеживает субсидированные билеты")
+    Person(admin, "Администратор", "Следит за работой системы и статистикой")
 
-    System(aviasubsidy, "Aviasubsidy Tracker", "Собирает список субсидированных маршрутов с сайтов авиакомпаний, хранит их в БД и уведомляет подписчиков о новых маршрутах и ценах")
+    System(tracker, "Aviasubsidy Tracker", "Мониторит цены, хранит данные и уведомляет о новых субсидированных маршрутах")
 
-    System_Ext(telegram, "Telegram Bot API", "Доставка уведомлений и приём команд пользователей")
-    System_Ext(nordwind, "Nordwind Airlines", "nordwindairlines.ru — страница «Субсидированные перевозки»")
-    System_Ext(yakutia, "Авиакомпания «Якутия»", "yakutia-airlines.com — страница субсидированных тарифов")
-    System_Ext(ural, "Уральские авиалинии", "uralairlines.ru — защищён Cloudflare, нужен headless-браузер")
-    System_Ext(s7, "S7 Airlines", "s7.ru — защищён Cloudflare, нужен headless-браузер")
-    System_Ext(aeroflot, "Аэрофлот", "aeroflot.ru — защищён Cloudflare, нужен headless-браузер")
+    System_Ext(telegram, "Telegram", "Приём команд и отправка уведомлений")
+    System_Ext(airlines, "Сайты авиакомпаний", "Nordwind, Якутия, Урал, S7, Аэрофлот")
 
-    Rel(passenger, aviasubsidy, "Команды /start, /subscribe, /search, /subscriptions", "Telegram")
-    Rel(aviasubsidy, passenger, "Уведомления о новых маршрутах и ценах", "Telegram push")
-    Rel(admin, aviasubsidy, "REST-запросы, просмотр OpenAPI", "HTTPS/JSON")
-
-    Rel(aviasubsidy, telegram, "sendMessage, FSM-диалоги", "HTTPS / Telegram Bot API")
-    Rel(aviasubsidy, nordwind, "Парсинг страницы предложений (HTTP GET)", "HTTPS")
-    Rel(aviasubsidy, yakutia, "Парсинг страницы предложений (HTTP GET)", "HTTPS")
-    Rel(aviasubsidy, ural, "Парсинг через headless Chrome (Playwright)", "HTTPS")
-    Rel(aviasubsidy, s7, "Парсинг через headless Chrome (Playwright)", "HTTPS")
-    Rel(aviasubsidy, aeroflot, "Парсинг через headless Chrome (Playwright)", "HTTPS")
+    Rel(passenger, tracker, "команды")
+    Rel(tracker, passenger, "уведомления")
+    Rel(admin, tracker, "API")
+    
+    Rel(tracker, telegram, "Bot API")
+    Rel(tracker, airlines, "парсинг")
 ```
 
 ## Границы системы
